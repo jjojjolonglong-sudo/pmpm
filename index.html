@@ -2,6 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6dcd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="pmpm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>pmpm 타이머</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23c23b2f'/%3E%3Cpath d='M16 4v6M11 6l5 4 5-4' stroke='%232d7a52' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -17,6 +23,11 @@
   html,body{ background:var(--bg); color:var(--ink); overflow:hidden; overscroll-behavior:none;
     font:13px/1.35 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; user-select:none;
     transition:background-color .6s; }
+  html.web, html.web body{ overflow-x:hidden; overflow-y:auto; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  html.web #app{ max-width:420px; margin:0 auto; padding-top:env(safe-area-inset-top); padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+  html.web #bPin{ display:none; }
+  html.web .fld input, html.web .r input, html.web #dayModal .ask input{ font-size:16px; }
+  html.web #list{ max-height:none; }
   #app{ width:100%; padding-bottom:12px; }
 
   /* 상단 */
@@ -253,10 +264,14 @@ const EMOJI = ['🏅','🥇','🍅','👑','🏆','🌟','🍓','🍒','🍑','�
 let mode = 'count', rows = [], offset = 0, lastPhase = null, lastSec = null, editingRow = null;
 
 /* ---------- 창 제어(exe가 처리) ---------- */
-const win = path => fetch('/win/' + path, { method: 'POST' }).catch(() => {});
+// PC 프로그램(exe) 안인지, 휴대폰·웹 브라우저인지
+const DESK = location.hostname === '127.0.0.1';
+if (!DESK) document.documentElement.classList.add('web');
+const win = path => DESK ? fetch('/win/' + path, { method: 'POST' }).catch(() => {}) : Promise.resolve();
 // 창 크기 맞추기: 앱 높이가 실제로 바뀔 때만, 3px 넘게 차이 날 때만 요청(떨림 방지)
 let fitT, fitH = 0;
 function fit(force){
+  if (!DESK) return;
   clearTimeout(fitT);
   fitT = setTimeout(() => {
     const h = $('app').offsetHeight;
@@ -334,7 +349,7 @@ function tick(){
     $('sector').setAttribute('d', wedge(m0 + into / MIN, m0 + (focus ? 50 : 60)));
     $('tLeft').textContent = String(Math.floor(ls / 60)).padStart(2,'0') + ':' + String(ls % 60).padStart(2,'0');
     const warn = ls <= 10 && ls >= 1;
-    $('tLbl').classList.toggle('blink', bell && warn);
+    $('tLbl').classList.toggle('blink', (bell || !DESK) && warn);
     lastSec = sec;
   }
   const phaseEdge = focus ? slot + FOCUS : slot + PERIOD, dayEdge = dayStart(t) + DAY;
@@ -377,7 +392,7 @@ function daySound(t){   // 오전 5시: 집중 시작음을 빠르게 세 번
 }
 function schedule(t, edge, kind){
   const ahead = (edge - t) / 1000;
-  if (!bell || ahead > 15 || ahead <= 0 || planned === edge) return;
+  if (!(bell || !DESK) || ahead > 15 || ahead <= 0 || planned === edge) return;
   try{
     const a = actx(), base = a.currentTime + ahead;
     planned = edge; plannedNodes = [];
@@ -512,7 +527,7 @@ function renderList(){
     groups.get(slot).sort((a, b) => (b.end - b.start) - (a.end - a.start)).forEach(r => {
       const el = document.createElement('div');
       el.className = 'r' + (r.nick === nick ? ' me' : '');
-      if (r.nick === nick){ el.title = '내 기록을 더블클릭하면 수정할 수 있습니다.'; el.addEventListener('dblclick', () => editRow(el, r)); }
+      if (r.nick === nick){ el.title = '내 기록을 더블클릭하면 수정할 수 있습니다.'; onDbl(el, () => editRow(el, r)); }
       const n = document.createElement('span'); n.className = 'n';
       if (r.nick === king) n.insertAdjacentHTML('beforeend', '<span class="one" title="오늘 현재 1위입니다.">1</span>');
       const t = document.createElement('span'); t.className = 't'; t.textContent = r.nick; n.append(t);
@@ -521,7 +536,7 @@ function renderList(){
         b.className = 'badge' + (r.nick === nick ? ' mine' : '');
         b.textContent = badges.get(r.nick) || '🏅';
         b.title = r.nick === nick ? '어제 1위입니다. 더블클릭해서 이모지를 바꿀 수 있습니다.' : '어제 1위입니다.';
-        if (r.nick === nick) b.addEventListener('dblclick', e => { e.stopPropagation(); openPick(); });
+        if (r.nick === nick) onDbl(b, e => { e.stopPropagation(); openPick(); });
         n.append(b);
       }
       el.append(n);
@@ -534,6 +549,16 @@ function renderList(){
   });
   box.scrollTop = keep;
   fit();
+}
+// 더블클릭(PC) + 더블탭(휴대폰)
+function onDbl(el, fn){
+  el.addEventListener('dblclick', fn);
+  let last = 0;
+  el.addEventListener('touchend', e => {
+    const t = Date.now();
+    if (t - last < 350){ e.preventDefault(); e.stopPropagation(); last = 0; fn(e); }
+    else { last = t; e.stopPropagation(); }
+  });
 }
 let flashT;
 function flash(t){
@@ -775,7 +800,57 @@ $('bCyc').onclick = async () => {
 $('fEnd').addEventListener('click', () => { if ($('inp').disabled && !open) setOpen(true); });
 $('nick').onclick = () => { if (mode !== 'pw') setMode('nick'); };
 $('bPin').onclick = () => setPin(!pin);
-$('bBell').onclick = () => { setBell(!bell); if (bell) try{ goSound(actx().currentTime + 0.05); }catch(e){} };
+$('bBell').onclick = async () => {
+  if (!DESK){ await togglePush(); return; }
+  setBell(!bell); if (bell) try{ goSound(actx().currentTime + 0.05); }catch(e){}
+};
+/* ---------- 휴대폰 알림(푸시) ---------- */
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+let swReg = null;
+async function pushState(){
+  if (!swReg || !('PushManager' in window)) return null;
+  return await swReg.pushManager.getSubscription();
+}
+async function refreshBell(){
+  const sub = await pushState().catch(() => null);
+  bell = !!sub; $('bBell').classList.toggle('on', bell);
+  $('bBell').title = bell ? '휴대폰 알림이 켜져 있습니다. 누르면 끕니다.' : '휴대폰 알림을 켭니다. 다른 앱을 쓰는 중에도 세션이 바뀔 때 알림이 옵니다.';
+}
+async function togglePush(){
+  if (mode !== 'count'){ flash('먼저 비밀번호와 닉네임을 넣어 주세요'); return; }
+  try{ actx(); }catch(e){}
+  if (!swReg || !('PushManager' in window) || !('Notification' in window)){
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    flash(ios ? '공유 → 홈 화면에 추가로 설치한 뒤 켤 수 있어요' : '이 브라우저는 알림을 지원하지 않아요');
+    return;
+  }
+  try{
+    const cur = await swReg.pushManager.getSubscription();
+    if (cur){
+      await rpc('pmpm_push_unsub', { pw, p_endpoint: cur.endpoint }).catch(() => {});
+      await cur.unsubscribe();
+      flash('알림을 껐어요');
+    } else {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted'){ flash('알림 권한을 허용해 주세요'); return; }
+      const key = await rpc('pmpm_push_key', { pw });
+      const sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+      const j = sub.toJSON();
+      await rpc('pmpm_push_sub', { pw, p_nick: nick, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      flash('알림을 켰어요');
+    }
+  }catch(err){ if (err.message !== 'pw') flash('알림을 설정하지 못했어요'); }
+  refreshBell();
+}
+function wantInput(){
+  load().then(() => { if (!$('inp').disabled){ $('inp').focus(); } else if (!open) setOpen(true); });
+}
+if (!DESK && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; refreshBell(); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'input') wantInput(); });
+  // 휴대폰: 화면을 처음 만질 때 소리 장치 깨우기(앱을 보고 있는 동안 카운트다운 소리용)
+  addEventListener('pointerdown', () => { try{ actx(); }catch(e){} }, { once: true });
+}
 $('bOpen').onclick = () => setOpen(!open);
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.ctrlKey && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault(); });
@@ -783,12 +858,14 @@ document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, 
 document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바늘이 한 바퀴 휙 돌지 않게
   if (document.hidden) return;
   ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump')); lastSec = null; tick();
+  if (!DESK) load();
   requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
 });
 
 /* ---------- 시작 ---------- */
 ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump'));
-setPin(pin); setBell(bell); setOpen(open);
+if (DESK) setPin(pin);
+setBell(DESK ? bell : true); setOpen(open);
 setMode(!pw ? 'pw' : !nick ? 'nick' : 'count');
 tick();
 requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
@@ -797,6 +874,7 @@ setInterval(() => { if (!document.hidden) load(); }, 20000);
 setInterval(() => syncClock().then(() => { if (!planned) return; unschedule(); tick(); }), 10 * MIN);
 syncClock().then(() => { lastSec = null; unschedule(); tick(); load(); });
 setTimeout(() => fit(true), 200); setTimeout(() => fit(true), 1200);
+if (!DESK && new URLSearchParams(location.search).has('input')){ setTimeout(wantInput, 800); history.replaceState(null, '', location.pathname); }
 </script>
 </body>
 </html>
