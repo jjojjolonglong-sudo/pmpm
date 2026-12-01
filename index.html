@@ -2,12 +2,6 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6dcd8">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="pmpm">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
 <title>pmpm 타이머</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23c23b2f'/%3E%3Cpath d='M16 4v6M11 6l5 4 5-4' stroke='%232d7a52' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -23,11 +17,6 @@
   html,body{ background:var(--bg); color:var(--ink); overflow:hidden; overscroll-behavior:none;
     font:13px/1.35 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; user-select:none;
     transition:background-color .6s; }
-  html.web, html.web body{ overflow-x:hidden; overflow-y:auto; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-  html.web #app{ max-width:420px; margin:0 auto; padding-top:env(safe-area-inset-top); padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
-  html.web #bPin{ display:none; }
-  html.web .fld input, html.web .r input, html.web #dayModal .ask input{ font-size:16px; }
-  html.web #list{ max-height:none; }
   #app{ width:100%; padding-bottom:12px; }
 
   /* 상단 */
@@ -145,9 +134,11 @@
   body.open #others{ display:block; }
   .cols{ display:flex; font-size:10.5px; color:var(--sub); padding-bottom:3px; }
   .cols span:first-child{ flex:1; text-align:left; white-space:nowrap; }
-  .cols span, .r span.v{ width:56px; text-align:right; flex:none; }
-  .cols span.s, .r span.s{ width:64px; }
-  .cols span.w, .r span.w{ width:58px; }
+  .cols span, .r span.v{ width:54px; text-align:right; flex:none; }
+  .cols span.s, .r span.s{ width:62px; }
+  .cols span.w, .r span.w{ width:56px; }
+  .cols span.m, .r span.m{ width:24px; padding-left:0; text-align:center; flex:none; display:flex; justify-content:center; }
+  .r span.memo{ width:118px; flex:none; padding-left:6px; color:var(--sub); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
   .cols span.v, .r span.v{ padding-left:4px; }
   #list{ max-height:236px; overflow-y:auto; overscroll-behavior:contain; }
   .g{ display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:700; color:var(--sub); padding:6px 0 2px; font-variant-numeric:tabular-nums; }
@@ -168,6 +159,14 @@
   .r input{ width:100%; height:20px; border:1px solid var(--acc); border-radius:2px; background:#fff; color:var(--ink);
     font:inherit; font-size:11.5px; text-align:right; padding:0 3px; outline:none; font-variant-numeric:tabular-nums; user-select:text; }
   .r .v.na{ color:var(--line); }
+  .mc{ display:inline-grid; place-items:center; width:18px; height:16px; border-radius:3px; color:#fff; font-size:10px; font-weight:800; line-height:1; }
+  .mc.write{ background:#c23b2f; } .mc.revise{ background:#4a72b0; } .mc.plan{ background:#8a63b8; }
+  .r.editing .mc{ cursor:pointer; outline:1px dashed var(--acc); outline-offset:1px; }
+  #bMode{ height:30px; padding:0 10px; border:1px solid var(--soft); border-radius:3px; background:rgba(255,255,255,.85);
+    font:inherit; font-size:12px; font-weight:800; cursor:pointer; flex:none; }
+  #bMode.write{ color:#c23b2f; } #bMode.revise{ color:#4a72b0; } #bMode.plan{ color:#8a63b8; }
+  #bMode:hover{ border-color:currentColor; }
+  body.m-pw #bMode, body.m-nick #bMode{ display:none; }
   .empty{ font-size:11.5px; color:var(--sub); padding:6px 0; }
   ::-webkit-scrollbar{ width:6px; } ::-webkit-scrollbar-thumb{ background:var(--soft); border-radius:3px; }
 </style>
@@ -210,12 +209,13 @@
   <div class="sess">
     <span class="msg" id="msg"></span>
     <form class="inrow" id="form" autocomplete="off">
+      <button type="button" id="bMode" class="write" title="클릭해서 모드를 바꿉니다. 원고 → 퇴고 → 구상">원고</button>
       <label class="fld" id="fEnd"><input id="inp" inputmode="numeric" spellcheck="false"><b class="fdiff" id="sDiff" title="이번 세션에 쓴 글자수입니다."></b></label>
           </form>
   </div>
 
   <div id="others">
-    <div class="cols"><span title="내 기록을 더블클릭하면 수정할 수 있습니다.">오늘 참여</span><span class="v">시작</span><span class="v" title="그 세션이 끝났을 때의 전체 글자수입니다.">끝</span><span class="w" title="그 세션에 쓴 글자수입니다.">차이</span><span class="v s" title="오늘 그 세션까지 쓴 글자수 합계입니다.">합산</span></div>
+    <div class="cols"><span title="내 기록을 더블클릭하면 수정할 수 있습니다.">오늘 참여</span><span class="m" title="원: 원고, 퇴: 퇴고, 구: 구상">모드</span><span class="v">시작</span><span class="v" title="그 세션이 끝났을 때의 전체 글자수입니다.">끝</span><span class="w" title="그 세션에 쓴 글자수입니다.">차이</span><span class="v s" title="오늘 그 세션까지 쓴 글자수 합계입니다.">합산</span></div>
     <div id="list"></div>
   </div>
 </div>
@@ -226,9 +226,11 @@
     <li>왼쪽 위 <b>닉네임</b>을 눌러 닉네임을 정합니다.</li>
     <li>할 일은 <b>글자수 기록</b>뿐입니다. '지금 시작'은 누르지 않아도 됩니다.</li>
     <li><b>시작 글자수</b>는 하루 한 번, 작업 시작 전 아무 때나 입력합니다. <b>진행 글자수</b>는 휴식 10분 + 다음 집중 5분, 15분 간 열립니다. 함께 쓰는 느낌을 위해 시간을 제한했어요.</li>
+    <li>입력칸 왼쪽 <b>모드 버튼</b>을 누르면 원고 → 퇴고 → 구상으로 바뀝니다. 퇴고·구상은 시작 글자수 없이, 세션이 끝나면 메모를 남기거나 엔터만 눌러 기록합니다. 합산과 1등은 원고 글자수만 셉니다.</li>
+    <li>세션을 기록하면 <b>이어하기</b>를 물어봅니다. 이어하면 다음 세션 대기 중에 올라가고 직전 끝 글자수가 시작 글자수로 잡힙니다. 원고를 바꿀 땐 목록에서 시작값을 고치세요.</li>
     <li><b>공용 타이머</b>는 매시 00~50분 집중, 50~00분 휴식입니다.</li>
     <li><b>'지금 시작'</b>을 누르면 공용 타이머가 집중 세션을 바로 시작합니다. 참여자끼리 상의 후 한 사람만 누르세요. 원래대로 돌리려면 같은 자리의 <b>'정시 시작'</b>을 누릅니다.</li>
-    <li>세션 <b>끝값</b>을 고치면 다음 세션의 시작값도 바뀝니다. 세션 <b>시작값</b>을 바꾸면 이전 세션의 끝값은 바뀌지 않습니다. 중간에 새 원고를 시작할 경우 시작값 수정을 활용하세요.</li>
+    <li>세션 <b>끝값</b>을 고치면 다음 세션의 시작값도 바뀝니다. 세션 <b>시작값</b>을 바꾸면 이전 세션의 끝값은 바뀌지 않습니다. 중간에 새 원고를 시작할 경우 시작값 수정을 활용하세요. 모드와 메모도 고칠 수 있고, 모드를 바꿔도 글자수는 남습니다. 지우려면 칸을 비우세요.</li>
     <li>오른쪽 위 <b>∨</b>를 누르면 오늘 기록이 펼쳐집니다. 내 기록을 <b>더블클릭</b>하면 고칠 수 있습니다. 실시간 1등 앞에는 <b>1</b>, 어제 1등 뒤에는 <b>🏅</b>가 붙습니다. 내 🏅는 더블클릭해서 수정 가능합니다.</li>
     <li><b>오전 5시</b>에 새 날이 시작됩니다. 그 전의 새벽 작업은 전날 기록입니다.</li>
     <li><b>'기록 받기'</b>를 누르면 내 기록이 csv로 다운로드 되고, 엑셀이나 스프레드시트에 붙여넣을 수 있게 클립보드에도 복사됩니다.</li>
@@ -250,7 +252,7 @@ const SB = 'https://rtvvajhsnwkkrmncyfbs.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0dnZhamhzbndra3JtbmN5ZmJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0NjkwMTEsImV4cCI6MjEwNzA0NTAxMX0.O2aLLeazv_FhUhbVAkp4vz3pw8GPb_683dUu7Et1Cwk';
 const H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
 const MIN = 60e3, PERIOD = 60 * MIN, FOCUS = 50 * MIN, GRACE = 5 * MIN, KST = 9 * 3600e3, DAY = 86400e3;
-const WIDTH = 340;
+const WIDTH = 360;
 const $ = id => document.getElementById(id);
 
 const st = {
@@ -260,18 +262,16 @@ const st = {
 let pw = st.get('pw', ''), nick = st.get('nick', '');
 let pin = st.get('pin', false), bell = st.get('bell', true), open = st.get('open', false);
 let badges = new Map();
+const MODES = ['write', 'revise', 'plan'], MNAME = { write: '원고', revise: '퇴고', plan: '구상' }, MCH = { write: '원', revise: '퇴', plan: '구' };
+let wmode = 'write';   // 지금 쓰는 모드(입력칸 옆 버튼)
 const EMOJI = ['🏅','🥇','🍅','👑','🏆','🌟','🍓','🍒','🍑','🧁','🍩','🍀','🌸','🔥','🐣','🐰','🐱','🐻','🦊','🐸'];
 let mode = 'count', rows = [], offset = 0, lastPhase = null, lastSec = null, editingRow = null;
 
 /* ---------- 창 제어(exe가 처리) ---------- */
-// PC 프로그램(exe) 안인지, 휴대폰·웹 브라우저인지
-const DESK = location.hostname === '127.0.0.1';
-if (!DESK) document.documentElement.classList.add('web');
-const win = path => DESK ? fetch('/win/' + path, { method: 'POST' }).catch(() => {}) : Promise.resolve();
+const win = path => fetch('/win/' + path, { method: 'POST' }).catch(() => {});
 // 창 크기 맞추기: 앱 높이가 실제로 바뀔 때만, 3px 넘게 차이 날 때만 요청(떨림 방지)
 let fitT, fitH = 0;
 function fit(force){
-  if (!DESK) return;
   clearTimeout(fitT);
   fitT = setTimeout(() => {
     const h = $('app').offsetHeight;
@@ -349,7 +349,7 @@ function tick(){
     $('sector').setAttribute('d', wedge(m0 + into / MIN, m0 + (focus ? 50 : 60)));
     $('tLeft').textContent = String(Math.floor(ls / 60)).padStart(2,'0') + ':' + String(ls % 60).padStart(2,'0');
     const warn = ls <= 10 && ls >= 1;
-    $('tLbl').classList.toggle('blink', (bell || !DESK) && warn);
+    $('tLbl').classList.toggle('blink', bell && warn);
     lastSec = sec;
   }
   const phaseEdge = focus ? slot + FOCUS : slot + PERIOD, dayEdge = dayStart(t) + DAY;
@@ -392,7 +392,7 @@ function daySound(t){   // 오전 5시: 집중 시작음을 빠르게 세 번
 }
 function schedule(t, edge, kind){
   const ahead = (edge - t) / 1000;
-  if (!(bell || !DESK) || ahead > 15 || ahead <= 0 || planned === edge) return;
+  if (!bell || ahead > 15 || ahead <= 0 || planned === edge) return;
   try{
     const a = actx(), base = a.currentTime + ahead;
     planned = edge; plannedNodes = [];
@@ -426,7 +426,7 @@ async function load(){
     if (bd) badges = new Map(bd.map(b => [b.nick, b.emoji]));
     applyCycle(cyc && cyc[0]);
     loaded = true;
-    rows = res.map(r => ({ nick: r.nick, slot: Date.parse(r.slot_start), start: r.start_count, end: r.end_count }));
+    rows = res.map(r => ({ nick: r.nick, slot: Date.parse(r.slot_start), start: r.start_count, end: r.end_count, mode: r.mode || 'write', memo: r.memo || '', done: r.done !== false }));
     renderSession(); renderList();
   }catch(e){ if (e.message !== 'pw') flash('연결 안 됨'); }
 }
@@ -454,40 +454,58 @@ function setAnchor(a, notify){
 const myRows = () => rows.filter(r => r.nick === nick);
 const rowFor = T => myRows().find(r => r.slot === T);
 const todayMine = () => myRows().filter(r => r.slot >= dayFrom(now())).sort((a, b) => a.slot - b.slot);
-// 세션 시작값: 직전 세션의 끝값(없으면 오늘 시작 글자수)
+// 원고 글자수로 셀 수 있는 줄(합산·1등은 이것만)
+const counts = r => r.mode === 'write' && r.done && r.start != null && r.end != null;
+const gain = r => counts(r) ? r.end - r.start : 0;
+const startedWrite = () => todayMine().some(r => r.start != null);
+// 세션 시작값: 직전 원고 세션의 끝값(없으면 오늘 시작 글자수)
 function defStart(T){
-  const mine = todayMine(), prev = mine.filter(r => r.slot < T).pop();
-  return prev ? prev.end : mine.length ? mine[0].start : 0;
+  const mine = todayMine(), prev = mine.filter(r => r.slot < T && r.mode === 'write' && r.end != null).pop();
+  if (prev) return prev.end;
+  const first = mine.find(r => r.start != null);
+  return first ? first.start : 0;
 }
-async function put(T, s, e){ await rpc('pmpm_put', { pw, p_nick: nick, p_slot: isoOf(T), p_start: s, p_end: e }); }
+const lastEnd = () => { const x = todayMine().filter(r => r.mode === 'write' && r.end != null).pop(); return x ? x.end : null; };
+async function put(T, s, e, m = 'write', memo = null, done = true){
+  await rpc('pmpm_put', { pw, p_nick: nick, p_slot: isoOf(T), p_start: s, p_end: e, p_mode: m, p_memo: memo, p_done: done });
+}
+function setWmode(m){
+  wmode = m; st.set('wmode', { d: dayStart(now()), m });
+  const b = $('bMode'); b.textContent = MNAME[m]; b.className = m;
+  const inp = $('inp');
+  if (mode === 'count'){ if (m === 'write') inp.setAttribute('inputmode', 'numeric'); else inp.removeAttribute('inputmode'); }
+  renderSession();
+}
 
 /* ---------- 화면 ---------- */
 function renderSession(){
   const T = target(), ed = editable(), r = rowFor(T);
   $('nick').textContent = nick || '닉네임';
-  const started = todayMine().length > 0;
-  const done = r && r.end !== r.start;
+  const needStart = wmode === 'write' && !startedWrite();
+  const done = r && r.done;
   $('sDiff').textContent = '';
   const inp = $('inp');
   let ph = '', tip = '';
   if (mode === 'pw'){ ph = '공용 비밀번호를 입력하세요.'; tip = '공용 비밀번호를 입력합니다.'; }
   else if (mode === 'nick'){ ph = '닉네임을 입력하세요.'; tip = '닉네임을 입력하고 엔터를 누릅니다.'; }
-  else if (!started){ ph = '오늘의 시작 글자수를 입력하세요.'; tip = '오늘 쓰기 시작할 때 원고의 전체 글자수를 입력합니다.'; }
-  else if (!ed){ ph = '집중 세션 종료 후 글자수를 입력하세요.'; tip = '휴식이 시작될 때부터 다음 집중 시작 후 5분까지 입력할 수 있습니다.'; }
+  else if (needStart){ ph = '오늘의 시작 글자수를 입력하세요.'; tip = '오늘 쓰기 시작할 때 원고의 전체 글자수를 입력합니다. 퇴고·구상 모드라면 입력하지 않아도 됩니다.'; }
+  else if (!ed){
+    ph = wmode === 'write' ? '집중 세션 종료 후 글자수를 입력하세요.' : '집중 세션 종료 후 기록하세요.';
+    tip = '휴식이 시작될 때부터 다음 집중 시작 후 5분까지 입력할 수 있습니다.';
+  }
   else if (done){ ph = '입력값을 수정하려면 하단 기록을 더블클릭하세요.'; tip = '클릭하면 기록 목록이 열립니다.'; }
-  else { ph = '글자수를 입력하세요.'; tip = '지금 원고의 전체 글자수를 입력하고 엔터를 누릅니다. 이번 세션 차이는 자동으로 계산됩니다.'; }
+  else if (wmode === 'write'){ ph = '글자수를 입력하세요.'; tip = '지금 원고의 전체 글자수를 입력하고 엔터를 누릅니다. 이번 세션 차이는 자동으로 계산됩니다.'; }
+  else { ph = '메모를 남기거나 엔터를 누르세요.'; tip = `이번 세션을 ${MNAME[wmode]}(으)로 기록합니다. 메모는 선택입니다.`; }
   inp.placeholder = ph; inp.title = tip; $('fEnd').title = tip;
-  const lockIt = mode === 'count' && started && (!ed || done);
-  inp.disabled = lockIt;
-  // 오늘 합산(시계 안)
-  const d0 = dayFrom(now());
-  const day = myRows().filter(x => x.slot >= d0).reduce((a, x) => a + x.end - x.start, 0);
+  inp.disabled = mode === 'count' && !needStart && (!ed || done);
+  // 오늘 합산(시계 안): 원고 글자수만
+  const day = todayMine().reduce((a, x) => a + gain(x), 0);
   $('tDay').textContent = mode === 'count' ? (day < 0 ? '(' + Math.abs(day).toLocaleString('ko-KR') + ')' : day.toLocaleString('ko-KR')) : '';
 }
 
 function topOf(list){
   const tot = new Map();
-  list.forEach(r => tot.set(r.nick, (tot.get(r.nick) || 0) + r.end - r.start));
+  list.forEach(r => tot.set(r.nick, (tot.get(r.nick) || 0) + gain(r)));
   let best = null, bv = 0;
   tot.forEach((v, k) => { if (v > bv){ bv = v; best = k; } });
   return best;
@@ -499,22 +517,20 @@ function renderList(){
   // 닉네임별 누적 합산
   const cum = new Map(), run = new Map();
   [...today].sort((a, b) => a.slot - b.slot).forEach(r => {
-    const v = (run.get(r.nick) || 0) + r.end - r.start;
+    const v = (run.get(r.nick) || 0) + gain(r);
     run.set(r.nick, v); cum.set(r.nick + '|' + r.slot, v);
   });
   if (editingRow) return;   // 고치는 중에는 목록을 다시 그리지 않음
   const box = $('list'), keep = box.scrollTop;
   box.innerHTML = '';
   if (!today.length){ box.innerHTML = '<div class="empty">오늘은 아직 기록이 없어요</div>'; }
-  // 시작값만 넣은 줄: 그 뒤 기록이 있으면 숨기고, 아직 기다리는 사람만 '대기 중'에 표시
-  const first = new Map();
-  [...today].sort((a, b) => a.slot - b.slot).forEach(r => { if (!first.has(r.nick)) first.set(r.nick, r); });
-  const many = n => today.filter(r => r.nick === n).length > 1;
-  const isStart = r => first.get(r.nick) === r && r.start === r.end;
+  // 대기 줄(시작값만 넣었거나 이어하기로 올린 줄): 그 사람의 마지막 줄일 때만 '대기 중'에 표시
+  const latest = new Map();
+  today.forEach(r => { const l = latest.get(r.nick); if (!l || r.slot > l.slot) latest.set(r.nick, r); });
   const groups = new Map();
   today.forEach(r => {
-    if (isStart(r) && many(r.nick)) return;
-    const k = isStart(r) ? 'wait' : r.slot;
+    if (!r.done && latest.get(r.nick) !== r) return;
+    const k = r.done ? r.slot : 'wait';
     if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r);
   });
   const keys = [...groups.keys()].filter(k => k !== 'wait').sort((a, b) => b - a);
@@ -522,9 +538,9 @@ function renderList(){
   keys.forEach(slot => {
     const g = document.createElement('div');
     g.className = 'g'; g.textContent = slot === 'wait' ? '대기 중' : hm(slot) + ' 세션';
-    if (slot === 'wait') g.title = '시작 글자수만 입력한 사람입니다.';
+    if (slot === 'wait') g.title = '시작 글자수만 넣었거나 이어하기로 다음 세션을 기다리는 사람입니다.';
     box.append(g);
-    groups.get(slot).sort((a, b) => (b.end - b.start) - (a.end - a.start)).forEach(r => {
+    groups.get(slot).sort((a, b) => gain(b) - gain(a)).forEach(r => {
       const el = document.createElement('div');
       el.className = 'r' + (r.nick === nick ? ' me' : '');
       if (r.nick === nick){ el.title = '내 기록을 더블클릭하면 수정할 수 있습니다.'; onDbl(el, () => editRow(el, r)); }
@@ -540,10 +556,19 @@ function renderList(){
         n.append(b);
       }
       el.append(n);
-      const only = isStart(r);
-      [[num(r.start), 'v'], [only ? '–' : num(r.end), only ? 'v na' : 'v'], [only ? '–' : sgn(r.end - r.start), only ? 'v na w' : 'v d w'], [sgn(cum.get(r.nick + '|' + r.slot)), 'v s']].forEach(([txt, c]) => {
-        const s = document.createElement('span'); s.className = c; s.textContent = txt; el.append(s);
-      });
+      const mc = document.createElement('span'); mc.className = 'm';
+      mc.innerHTML = `<span class="mc ${r.mode}">${MCH[r.mode]}</span>`;
+      mc.title = MNAME[r.mode] + (r.memo ? ' · ' + r.memo : '');
+      el.append(mc);
+      const cnt = counts(r), na = (v, c) => [v == null ? '–' : num(v), v == null ? c + ' na' : c];
+      el.append(...[na(r.start, 'v'), na(r.end, 'v')].map(([txt, c]) => { const x = document.createElement('span'); x.className = c; x.textContent = txt; return x; }));
+      if (r.mode !== 'write' && r.memo){
+        const m = document.createElement('span'); m.className = 'v memo'; m.textContent = r.memo; m.title = r.memo; el.append(m);
+      } else {
+        [[cnt ? sgn(r.end - r.start) : '–', cnt ? 'v d w' : 'v na w'], [cnt ? sgn(cum.get(r.nick + '|' + r.slot)) : '–', cnt ? 'v s' : 'v na s']].forEach(([txt, c]) => {
+          const x = document.createElement('span'); x.className = c; x.textContent = txt; el.append(x);
+        });
+      }
       box.append(el);
     });
   });
@@ -585,7 +610,7 @@ function lock(){ pw = ''; st.set('pw', ''); rows = []; renderList(); setMode('pw
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   const v = $('inp').value.trim();
-  if (!v) return;
+  if (!v && !(mode === 'count' && wmode !== 'write')) return;
   if (mode === 'pw'){
     try{
       const ok = await rpc('pmpm_check', { pw: v });
@@ -597,53 +622,91 @@ $('form').addEventListener('submit', async e => {
   }
   if (mode === 'nick'){ nick = v.slice(0, 20); st.set('nick', nick); setMode('count'); load(); return; }
   const n = parseInt(v.replace(/[^\d]/g, ''), 10);
-  if (isNaN(n)) return;
   try{
-    if (!todayMine().length){
-      // 오늘 시작 글자수: 지금 시각의 세션에 시작=끝으로 기록
+    if (wmode === 'write' && !startedWrite()){
+      // 오늘 시작 글자수: 지금 세션의 대기 줄로
+      if (isNaN(n)) return;
       let T = target(); if (T < dayFrom(now())) T = slotOf(now());
-      await put(T, n, n);
+      const r = rowFor(T);
+      await put(T, n, r ? r.end : null, 'write', r ? r.memo : null, r ? r.done : false);
+      $('inp').value = ''; await load(); return;
+    }
+    if (!editable()){ flash('지금은 입력 시간이 아니에요'); return; }
+    const T = target(), r = rowFor(T);
+    if (r && r.done){ flash('수정은 하단 기록을 더블클릭하세요'); return; }
+    let endVal = null;
+    if (wmode === 'write'){
+      if (isNaN(n)) return;
+      endVal = n;
+      await put(T, r && r.start != null ? r.start : defStart(T), n, 'write', r ? r.memo : null, true);
     } else {
-      if (!editable()){ flash('지금은 입력 시간이 아니에요'); return; }
-      const T = target(), r = rowFor(T);
-      if (r && r.end !== r.start){ flash('수정은 하단 기록을 더블클릭하세요'); return; }
-      await put(T, r ? r.start : defStart(T), n);
+      await put(T, r ? r.start : null, r ? r.end : null, wmode, v || null, true);
     }
     $('inp').value = '';
     await load();
+    askContinue(T, endVal);
   }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
 });
+// 세션을 기록하면 다음 세션도 이어 할지 묻기 → 이어하면 다음 세션 대기 중에 올림
+async function askContinue(T, endVal){
+  const sub = wmode === 'write'
+    ? `다음 세션 대기 중에 올라가고, 시작 글자수는 ${num(endVal)}자로 잡혀요. 원고를 바꾼다면 목록에서 시작값을 고치세요.`
+    : `다음 세션 대기 중에 ${MNAME[wmode]}(으)로 올라가요.`;
+  const ok = await ask('다음 세션도 이어서 할까요?', sub, false, '이어하기', '여기까지');
+  if (!ok) return;
+  try{
+    const next = T + PERIOD;
+    if (!rowFor(next)) await put(next, wmode === 'write' ? endVal : lastEnd(), null, wmode, null, false);
+    await load(); flash('다음 세션 대기 중에 올렸어요');
+  }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
+}
+
 $('inp').addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'nick' && nick) setMode('count'); });
 
-// 내 기록 줄 더블클릭 → 시작·끝 고치기
+// 내 기록 줄 더블클릭 → 모드·시작·끝·메모 고치기 (모드를 바꿔도 글자수는 남음, 비우면 지워짐)
 function editRow(el, r){
   if (editingRow) return;
   if (r.slot <= now() - DAY + MIN){ flash('하루 지난 기록은 고칠 수 없어요'); return; }
   editingRow = r; el.classList.add('editing');
-  const only = r.start === r.end;            // 시작만 넣은 줄
-  const cells = el.querySelectorAll('.v');
-  const mk = (cell, val) => { const i = document.createElement('input'); i.inputMode = 'numeric'; i.value = val; cell.textContent = ''; cell.append(i); return i; };
-  const iS = mk(cells[0], r.start), iE = only ? null : mk(cells[1], r.end);
+  let nm = r.mode;
+  const chip = el.querySelector('.mc');
+  chip.title = '클릭해서 모드를 바꿉니다.';
+  chip.addEventListener('mousedown', e => e.preventDefault());
+  chip.addEventListener('click', e => {
+    e.stopPropagation();
+    nm = MODES[(MODES.indexOf(nm) + 1) % 3];
+    chip.className = 'mc ' + nm; chip.textContent = MCH[nm];
+  });
+  const cells = el.querySelectorAll('span.v');
+  const mk = (cell, val, numeric) => { const i = document.createElement('input'); if (numeric) i.inputMode = 'numeric'; i.value = val == null ? '' : val; cell.textContent = ''; cell.classList.remove('na'); cell.append(i); return i; };
+  const iS = mk(cells[0], r.start, true), iE = mk(cells[1], r.end, true);
+  for (let k = 2; k < cells.length; k++) cells[k].remove();
+  const mm = document.createElement('span'); mm.className = 'v memo'; el.append(mm);
+  const iM = mk(mm, r.memo, false); iM.placeholder = '메모'; iM.style.textAlign = 'left';
   iS.focus(); iS.select();
   let closed = false;
+  const parse = i => { const t = i.value.replace(/[^\d]/g, ''); return t === '' ? null : parseInt(t, 10); };
   const close = async save => {
     if (closed) return; closed = true;
-    const ns = parseInt(iS.value.replace(/[^\d]/g, ''), 10);
-    const ne = only ? ns : parseInt(iE.value.replace(/[^\d]/g, ''), 10);
+    const ns = parse(iS), ne = parse(iE), memo = iM.value.trim();
     editingRow = null;
-    if (save && !isNaN(ns) && !isNaN(ne) && (ns !== r.start || ne !== r.end)){
+    if (save && (ns !== r.start || ne !== r.end || nm !== r.mode || memo !== r.memo)){
+      const done = r.done || (nm === 'write' && ne != null);
       try{
-        await put(r.slot, ns, ne);
-        // 다음 세션 시작값이 이 줄의 끝값을 이어받았다면 같이 고침
-        const next = todayMine().find(x => x.slot > r.slot);
-        if (next && next.start === r.end && ne !== r.end) await put(next.slot, ne, next.start === next.end ? ne : next.end);
+        await put(r.slot, ns, ne, nm, memo || null, done);
+        // 다음 원고 세션의 시작값이 이 줄의 끝값을 이어받았다면 같이 고침
+        if (r.end != null && ne != null && ne !== r.end){
+          const next = todayMine().find(x => x.slot > r.slot && x.start === r.end);
+          if (next) await put(next.slot, ne, next.end, next.mode, next.memo || null, next.done);
+        }
       }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
     }
     await load();
   };
-  [iS, iE].filter(Boolean).forEach(i => {
+  const order = [iS, iE, iM];
+  order.forEach((i, k) => {
     i.addEventListener('keydown', e => {
-      if (e.key === 'Enter'){ e.preventDefault(); if (i === iS && iE){ iE.focus(); iE.select(); } else close(true); }
+      if (e.key === 'Enter'){ e.preventDefault(); if (k < 2){ order[k + 1].focus(); order[k + 1].select(); } else close(true); }
       if (e.key === 'Escape'){ e.preventDefault(); close(false); }
     });
     i.addEventListener('blur', () => setTimeout(() => { if (!el.contains(document.activeElement)) close(true); }, 0));
@@ -659,9 +722,10 @@ function setOpen(v){
   if (v) load();
   fit();
 }
-function ask(text, sub, single){
+function ask(text, sub, single, yes = '확인', no = '취소'){
   return new Promise(res => {
     $('mText').textContent = text; $('mSub').textContent = sub || '';
+    $('mYes').textContent = yes; $('mNo').textContent = no;
     $('modal').classList.toggle('single', !!single);
     $('modal').classList.add('on');
     const done = v => { $('modal').classList.remove('on'); $('mYes').onclick = $('mNo').onclick = $('modal').onclick = null; document.removeEventListener('keydown', key); res(v); };
@@ -687,8 +751,9 @@ function dayCheck(t){
   const off = anchorRaw !== null && anchorRaw >= d0 - DAY && anchorRaw < d0 ? ((anchorRaw % PERIOD) + PERIOD) % PERIOD : 0;
   const prevSlot = Math.floor((d0 - 1000 - off) / PERIOD) * PERIOD + off;
   const pr = y.find(r => r.slot === prevSlot);
-  dayCtx = { d0, y, prevSlot, last: y.length ? y[y.length - 1].end : null };
-  $('dSecNow').style.display = y.length && !(pr && pr.end !== pr.start) ? '' : 'none';
+  const yw = y.filter(r => r.mode === 'write' && r.end != null);
+  dayCtx = { d0, y, prevSlot, last: yw.length ? yw[yw.length - 1].end : null };
+  $('dSecNow').style.display = y.length && !(pr && pr.done) ? '' : 'none';
   $('dayModal').classList.remove('asking');
   $('dayModal').classList.add('on');
   dayFit();
@@ -722,12 +787,12 @@ $('dAsk').addEventListener('submit', async e => {
     if (c.kind === 'now'){
       // 어제 끊긴 세션의 끝값으로 저장(시작값은 어제 흐름에서 이어받음) → 이어서 시작값 입력
       const r = c.y.find(x => x.slot === c.prevSlot), prev = c.y.filter(x => x.slot < c.prevSlot).pop();
-      await put(c.prevSlot, r ? r.start : prev ? prev.end : c.y[0].start, n);
+      await put(c.prevSlot, r && r.start != null ? r.start : prev && prev.end != null ? prev.end : (c.y.find(x => x.start != null) || { start: n }).start, n, 'write', r ? r.memo || null : null, true);
       c.last = n; await load();
       dayAsk('new', n);
       return;
     }
-    await put(c.d0, n, n);   // 오늘 시작값(5시 세션)
+    await put(c.d0, n, null, 'write', null, false);   // 오늘 시작값(5시 세션 대기 줄)
     dayClose(); await load();
     flash('오늘 시작 글자수를 저장했어요');
   }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
@@ -758,17 +823,17 @@ $('bExp').onclick = async () => {
   if (mode !== 'count' || !nick) return;
   try{
     const list = (await rpc('pmpm_mine', { pw, p_nick: nick }) || [])
-      .map(r => ({ slot: Date.parse(r.slot_start), start: r.start_count, end: r.end_count }));
+      .map(r => ({ slot: Date.parse(r.slot_start), start: r.start_count, end: r.end_count, mode: r.mode || 'write', memo: r.memo || '', done: r.done !== false }));
     if (!list.length){ flash('아직 기록이 없어요'); return; }
     const ymd = t => { const d = new Date(t + KST); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
     const ymdhms = t => { const d = new Date(t + KST); return ymd(t) + ' ' + [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join(':'); };
-    const head = ['닉네임', '기록일(오전 5시 기준)', '세션 시작 일시', '시작', '끝', '차이', '합산'];
+    const head = ['닉네임', '기록일(오전 5시 기준)', '세션 시작 일시', '모드', '시작', '끝', '차이', '합산', '메모'];
     const out = [head]; const run = new Map();
     list.forEach(r => {
-      const day = dayStart(r.slot), only = r.start === r.end && !run.has(day);
-      const diff = only ? 0 : r.end - r.start, cum = (run.get(day) || 0) + diff;
+      const day = dayStart(r.slot), ok = counts(r);
+      const cum = (run.get(day) || 0) + (ok ? r.end - r.start : 0);
       run.set(day, cum);
-      out.push([nick, ymd(day), ymdhms(r.slot), r.start, only ? '' : r.end, only ? '' : diff, cum]);
+      out.push([nick, ymd(day), ymdhms(r.slot), MNAME[r.mode] + (r.done ? '' : '(대기)'), r.start ?? '', r.end ?? '', ok ? r.end - r.start : '', ok ? cum : '', r.memo]);
     });
     const tsv = out.map(a => a.join('\t')).join('\r\n');
     const csv = '\ufeff' + out.map(a => a.map(v => /[",\r\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
@@ -798,59 +863,10 @@ $('bCyc').onclick = async () => {
 };
 // 잠긴 입력칸을 누르면 기록 목록 열기
 $('fEnd').addEventListener('click', () => { if ($('inp').disabled && !open) setOpen(true); });
+$('bMode').onclick = () => { setWmode(MODES[(MODES.indexOf(wmode) + 1) % 3]); if (!$('inp').disabled) $('inp').focus(); };
 $('nick').onclick = () => { if (mode !== 'pw') setMode('nick'); };
 $('bPin').onclick = () => setPin(!pin);
-$('bBell').onclick = async () => {
-  if (!DESK){ await togglePush(); return; }
-  setBell(!bell); if (bell) try{ goSound(actx().currentTime + 0.05); }catch(e){}
-};
-/* ---------- 휴대폰 알림(푸시) ---------- */
-const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
-let swReg = null;
-async function pushState(){
-  if (!swReg || !('PushManager' in window)) return null;
-  return await swReg.pushManager.getSubscription();
-}
-async function refreshBell(){
-  const sub = await pushState().catch(() => null);
-  bell = !!sub; $('bBell').classList.toggle('on', bell);
-  $('bBell').title = bell ? '휴대폰 알림이 켜져 있습니다. 누르면 끕니다.' : '휴대폰 알림을 켭니다. 다른 앱을 쓰는 중에도 세션이 바뀔 때 알림이 옵니다.';
-}
-async function togglePush(){
-  if (mode !== 'count'){ flash('먼저 비밀번호와 닉네임을 넣어 주세요'); return; }
-  try{ actx(); }catch(e){}
-  if (!swReg || !('PushManager' in window) || !('Notification' in window)){
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    flash(ios ? '공유 → 홈 화면에 추가로 설치한 뒤 켤 수 있어요' : '이 브라우저는 알림을 지원하지 않아요');
-    return;
-  }
-  try{
-    const cur = await swReg.pushManager.getSubscription();
-    if (cur){
-      await rpc('pmpm_push_unsub', { pw, p_endpoint: cur.endpoint }).catch(() => {});
-      await cur.unsubscribe();
-      flash('알림을 껐어요');
-    } else {
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted'){ flash('알림 권한을 허용해 주세요'); return; }
-      const key = await rpc('pmpm_push_key', { pw });
-      const sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
-      const j = sub.toJSON();
-      await rpc('pmpm_push_sub', { pw, p_nick: nick, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
-      flash('알림을 켰어요');
-    }
-  }catch(err){ if (err.message !== 'pw') flash('알림을 설정하지 못했어요'); }
-  refreshBell();
-}
-function wantInput(){
-  load().then(() => { if (!$('inp').disabled){ $('inp').focus(); } else if (!open) setOpen(true); });
-}
-if (!DESK && 'serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; refreshBell(); }).catch(() => {});
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'input') wantInput(); });
-  // 휴대폰: 화면을 처음 만질 때 소리 장치 깨우기(앱을 보고 있는 동안 카운트다운 소리용)
-  addEventListener('pointerdown', () => { try{ actx(); }catch(e){} }, { once: true });
-}
+$('bBell').onclick = () => { setBell(!bell); if (bell) try{ goSound(actx().currentTime + 0.05); }catch(e){} };
 $('bOpen').onclick = () => setOpen(!open);
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.ctrlKey && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault(); });
@@ -858,15 +874,14 @@ document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, 
 document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바늘이 한 바퀴 휙 돌지 않게
   if (document.hidden) return;
   ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump')); lastSec = null; tick();
-  if (!DESK) load();
   requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
 });
 
 /* ---------- 시작 ---------- */
 ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump'));
-if (DESK) setPin(pin);
-setBell(DESK ? bell : true); setOpen(open);
+setPin(pin); setBell(bell); setOpen(open);
 setMode(!pw ? 'pw' : !nick ? 'nick' : 'count');
+{ const w = st.get('wmode', null); setWmode(w && w.d === dayStart(now()) && MODES.includes(w.m) ? w.m : 'write'); }
 tick();
 requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
 setInterval(tick, 200);
@@ -874,7 +889,6 @@ setInterval(() => { if (!document.hidden) load(); }, 20000);
 setInterval(() => syncClock().then(() => { if (!planned) return; unschedule(); tick(); }), 10 * MIN);
 syncClock().then(() => { lastSec = null; unschedule(); tick(); load(); });
 setTimeout(() => fit(true), 200); setTimeout(() => fit(true), 1200);
-if (!DESK && new URLSearchParams(location.search).has('input')){ setTimeout(wantInput, 800); history.replaceState(null, '', location.pathname); }
 </script>
 </body>
 </html>

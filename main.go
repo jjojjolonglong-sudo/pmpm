@@ -45,6 +45,7 @@ var (
 	pGetMonitorInfo   = user32.NewProc("GetMonitorInfoW")
 	pMonitorFromWin   = user32.NewProc("MonitorFromWindow")
 	pGetAsyncKeyState = user32.NewProc("GetAsyncKeyState")
+	pGetWindowLong    = user32.NewProc("GetWindowLongPtrW")
 	pIsIconic         = user32.NewProc("IsIconic")
 	pIsZoomed         = user32.NewProc("IsZoomed")
 )
@@ -108,11 +109,20 @@ func win() uintptr {
 	return hwnd
 }
 
+// 항상 위: 원하는 상태를 기억해 두고, Edge가 스스로 풀어 버리면 다시 걸어 줌
+var topWant bool
+
 func setTop(on bool) {
+	topWant = on
+	applyTop()
+}
+
+func applyTop() {
 	h := win()
 	if h == 0 {
 		return
 	}
+	on := topWant
 	after := ^uintptr(1) // HWND_NOTOPMOST (-2)
 	if on {
 		after = ^uintptr(0) // HWND_TOPMOST (-1)
@@ -197,6 +207,19 @@ func holdSize() {
 	lastFix = time.Now()
 	const SWP_NOZORDER, SWP_NOACTIVATE = 0x4, 0x10
 	pSetWindowPos.Call(h, 0, uintptr(r.L), uintptr(r.T), uintptr(wantW), uintptr(wantH), SWP_NOZORDER|SWP_NOACTIVATE)
+}
+
+func keepTop() {
+	h := win()
+	if h == 0 {
+		return
+	}
+	const GWL_EXSTYLE = ^uintptr(19) // -20
+	const WS_EX_TOPMOST = 0x8
+	ex, _, _ := pGetWindowLong.Call(h, GWL_EXSTYLE)
+	if (ex&WS_EX_TOPMOST != 0) != topWant {
+		applyTop()
+	}
 }
 
 func abs32(n int32) int32 {
@@ -308,7 +331,7 @@ func main() {
 	cmd := exec.Command(exe,
 		"--app=http://127.0.0.1:"+port+"/",
 		"--user-data-dir="+profile,
-		"--window-size=360,420",
+		"--window-size=380,440",
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--disable-sync",
@@ -345,5 +368,6 @@ func main() {
 		}
 		miss = 0
 		holdSize()
+		keepTop()
 	}
 }
