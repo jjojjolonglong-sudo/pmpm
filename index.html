@@ -224,13 +224,13 @@
   <h3>사용법</h3>
   <ol>
     <li>왼쪽 위 <b>닉네임</b>을 눌러 닉네임을 정합니다.</li>
-    <li>할 일은 <b>글자수 기록</b>뿐입니다. '지금 시작'은 누르지 않아도 됩니다.</li>
-    <li><b>시작 글자수</b>는 하루 한 번, 작업 시작 전 아무 때나 입력합니다. <b>진행 글자수</b>는 휴식 10분 + 다음 집중 5분, 15분 간 열립니다. 함께 쓰는 느낌을 위해 시간을 제한했어요.</li>
-    <li>입력칸 왼쪽 <b>모드 버튼</b>을 누르면 원고 → 퇴고 → 구상으로 바뀝니다. 퇴고·구상은 시작 글자수 없이, 세션이 끝나면 메모를 남기거나 엔터만 눌러 기록합니다. 합산과 1등은 원고 글자수만 셉니다.</li>
-    <li>세션을 기록하면 <b>이어하기</b>를 물어봅니다. 이어하면 다음 세션 대기 중에 올라가고 직전 끝 글자수가 시작 글자수로 잡힙니다. 원고를 바꿀 땐 목록에서 시작값을 고치세요.</li>
+    <li>할 일은 <b>모드 선택</b>과 <b>글자수 기록</b>뿐입니다.</li>
+    <li>모드 선택 기능이 생겼습니다. <b>원고</b> 버튼을 누르면 원고 &gt; 퇴고 &gt; 구상으로 스위치됩니다. <b>원고 모드</b>를 선택했을 경우 시작 글자수를 입력하고 엔터를 쳐주세요. <b>퇴고</b> 및 <b>구상</b> 모드를 선택한 경우 공란으로 엔터를 쳐서 확정해주세요. 모드는 중간에 바꿀 수 있습니다.</li>
+    <li>집중 세션 진행 후, 휴식 10분 + 다음 집중 5분 총 15분 간 진행사항을 기록합니다. 함께 쓰는 느낌을 위해 시간을 제한했어요. 원고 모드일 경우 진행 글자수를 입력하고 엔터, 퇴고 및 구상 모드일 경우 메모를 입력하거나 공란으로 엔터를 치세요.</li>
+    <li><b>이어하기</b> 기능이 생겼습니다. 세션 후 진행 글자수를 기록하면 이어하기 여부를 물어봅니다. 누르면 다음 세션 대기 목록에 닉네임이 올라갑니다. 원고를 바꿀 땐 목록에서 시작값을 고치세요.</li>
+    <li>세션 <b>끝값</b>을 고치면 다음 세션의 시작값도 바뀝니다. 세션 <b>시작값</b>을 바꾸면 이전 세션의 끝값은 바뀌지 않습니다. 중간에 새 원고를 시작할 경우 시작값 수정을 활용하세요. 모드와 메모도 고칠 수 있고, 모드를 바꿔도 글자수는 남습니다. 지우려면 칸을 비우세요.</li>
     <li><b>공용 타이머</b>는 매시 00~50분 집중, 50~00분 휴식입니다.</li>
     <li><b>'지금 시작'</b>을 누르면 공용 타이머가 집중 세션을 바로 시작합니다. 참여자끼리 상의 후 한 사람만 누르세요. 원래대로 돌리려면 같은 자리의 <b>'정시 시작'</b>을 누릅니다.</li>
-    <li>세션 <b>끝값</b>을 고치면 다음 세션의 시작값도 바뀝니다. 세션 <b>시작값</b>을 바꾸면 이전 세션의 끝값은 바뀌지 않습니다. 중간에 새 원고를 시작할 경우 시작값 수정을 활용하세요. 모드와 메모도 고칠 수 있고, 모드를 바꿔도 글자수는 남습니다. 지우려면 칸을 비우세요.</li>
     <li>오른쪽 위 <b>∨</b>를 누르면 오늘 기록이 펼쳐집니다. 내 기록을 <b>더블클릭</b>하면 고칠 수 있습니다. 실시간 1등 앞에는 <b>1</b>, 어제 1등 뒤에는 <b>🏅</b>가 붙습니다. 내 🏅는 더블클릭해서 수정 가능합니다.</li>
     <li><b>오전 5시</b>에 새 날이 시작됩니다. 그 전의 새벽 작업은 전날 기록입니다.</li>
     <li><b>'기록 받기'</b>를 누르면 내 기록이 csv로 다운로드 되고, 엑셀이나 스프레드시트에 붙여넣을 수 있게 클립보드에도 복사됩니다.</li>
@@ -482,6 +482,7 @@ function renderSession(){
   const T = target(), ed = editable(), r = rowFor(T);
   $('nick').textContent = nick || '닉네임';
   const needStart = wmode === 'write' && !startedWrite();
+  const needJoin = wmode !== 'write' && !todayMine().length;
   const done = r && r.done;
   $('sDiff').textContent = '';
   const inp = $('inp');
@@ -489,6 +490,7 @@ function renderSession(){
   if (mode === 'pw'){ ph = '공용 비밀번호를 입력하세요.'; tip = '공용 비밀번호를 입력합니다.'; }
   else if (mode === 'nick'){ ph = '닉네임을 입력하세요.'; tip = '닉네임을 입력하고 엔터를 누릅니다.'; }
   else if (needStart){ ph = '오늘의 시작 글자수를 입력하세요.'; tip = '오늘 쓰기 시작할 때 원고의 전체 글자수를 입력합니다. 퇴고·구상 모드라면 입력하지 않아도 됩니다.'; }
+  else if (needJoin){ ph = `${MNAME[wmode]} 모드예요. 엔터를 눌러 확정하세요.`; tip = `오늘 ${MNAME[wmode]}(으)로 참여합니다. 시작 글자수는 필요 없습니다.`; }
   else if (!ed){
     ph = wmode === 'write' ? '집중 세션 종료 후 글자수를 입력하세요.' : '집중 세션 종료 후 기록하세요.';
     tip = '휴식이 시작될 때부터 다음 집중 시작 후 5분까지 입력할 수 있습니다.';
@@ -497,7 +499,7 @@ function renderSession(){
   else if (wmode === 'write'){ ph = '글자수를 입력하세요.'; tip = '지금 원고의 전체 글자수를 입력하고 엔터를 누릅니다. 이번 세션 차이는 자동으로 계산됩니다.'; }
   else { ph = '메모를 남기거나 엔터를 누르세요.'; tip = `이번 세션을 ${MNAME[wmode]}(으)로 기록합니다. 메모는 선택입니다.`; }
   inp.placeholder = ph; inp.title = tip; $('fEnd').title = tip;
-  inp.disabled = mode === 'count' && !needStart && (!ed || done);
+  inp.disabled = mode === 'count' && !needStart && !needJoin && (!ed || done);
   // 오늘 합산(시계 안): 원고 글자수만
   const day = todayMine().reduce((a, x) => a + gain(x), 0);
   $('tDay').textContent = mode === 'count' ? (day < 0 ? '(' + Math.abs(day).toLocaleString('ko-KR') + ')' : day.toLocaleString('ko-KR')) : '';
@@ -630,6 +632,12 @@ $('form').addEventListener('submit', async e => {
       const r = rowFor(T);
       await put(T, n, r ? r.end : null, 'write', r ? r.memo : null, r ? r.done : false);
       $('inp').value = ''; await load(); return;
+    }
+    if (wmode !== 'write' && !todayMine().length){
+      // 퇴고·구상으로 오늘 참여 확정: 지금 세션 대기 줄로
+      let T = target(); if (T < dayFrom(now())) T = slotOf(now());
+      await put(T, null, null, wmode, v || null, false);
+      $('inp').value = ''; await load(); flash(`${MNAME[wmode]}(으)로 참여했어요`); return;
     }
     if (!editable()){ flash('지금은 입력 시간이 아니에요'); return; }
     const T = target(), r = rowFor(T);
