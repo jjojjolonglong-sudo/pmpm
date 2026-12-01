@@ -114,6 +114,7 @@ var topWant bool
 
 func setTop(on bool) {
 	topWant = on
+	topPause = time.Time{}
 	applyTop()
 }
 
@@ -209,17 +210,40 @@ func holdSize() {
 	pSetWindowPos.Call(h, 0, uintptr(r.L), uintptr(r.T), uintptr(wantW), uintptr(wantH), SWP_NOZORDER|SWP_NOACTIVATE)
 }
 
+// 다시 걸기는 1초에 한 번까지만. Edge가 계속 되돌리면(1분 안에 10번) 싸우지 않고 1분 쉬었다가 다시 시도.
+var (
+	lastTopFix time.Time
+	topFixes   []time.Time
+	topPause   time.Time
+)
+
 func keepTop() {
 	h := win()
-	if h == 0 {
+	if h == 0 || time.Now().Before(topPause) || time.Since(lastTopFix) < time.Second {
 		return
 	}
 	const GWL_EXSTYLE = ^uintptr(19) // -20
 	const WS_EX_TOPMOST = 0x8
 	ex, _, _ := pGetWindowLong.Call(h, GWL_EXSTYLE)
-	if (ex&WS_EX_TOPMOST != 0) != topWant {
-		applyTop()
+	if (ex&WS_EX_TOPMOST != 0) == topWant {
+		return
 	}
+	now := time.Now()
+	recent := topFixes[:0]
+	for _, t := range topFixes {
+		if now.Sub(t) < time.Minute {
+			recent = append(recent, t)
+		}
+	}
+	topFixes = recent
+	if len(topFixes) >= 10 {
+		topPause = now.Add(time.Minute)
+		topFixes = topFixes[:0]
+		return
+	}
+	topFixes = append(topFixes, now)
+	lastTopFix = now
+	applyTop()
 }
 
 func abs32(n int32) int32 {
