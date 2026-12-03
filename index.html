@@ -209,13 +209,13 @@
   <div class="sess">
     <span class="msg" id="msg"></span>
     <form class="inrow" id="form" autocomplete="off">
-      <button type="button" id="bMode" class="write" title="클릭해서 모드를 바꿉니다. 원고 → 퇴고 → 구상">원고</button>
+      <button type="button" id="bMode" class="write" title="클릭해서 모드를 바꿉니다. 원고 → 퇴고 → 자유. 원고·퇴고는 글자수를 세고, 자유는 세지 않습니다.">원고</button>
       <label class="fld" id="fEnd"><input id="inp" inputmode="numeric" spellcheck="false"><b class="fdiff" id="sDiff" title="이번 세션에 쓴 글자수입니다."></b></label>
           </form>
   </div>
 
   <div id="others">
-    <div class="cols"><span title="내 기록을 더블클릭하면 수정할 수 있습니다.">오늘 참여</span><span class="m" title="원: 원고, 퇴: 퇴고, 구: 구상">모드</span><span class="v">시작</span><span class="v" title="그 세션이 끝났을 때의 전체 글자수입니다.">끝</span><span class="w" title="그 세션에 쓴 글자수입니다.">차이</span><span class="v s" title="오늘 그 세션까지 쓴 글자수 합계입니다.">합산</span></div>
+    <div class="cols"><span title="내 기록을 더블클릭하면 수정할 수 있습니다.">오늘 참여</span><span class="m" title="원: 원고, 퇴: 퇴고, 자: 자유(글자수 비집계)">모드</span><span class="v">시작</span><span class="v" title="그 세션이 끝났을 때의 전체 글자수입니다.">끝</span><span class="w" title="그 세션에 쓴 글자수입니다.">차이</span><span class="v s" title="오늘 그 세션까지 쓴 글자수 합계입니다.">합산</span></div>
     <div id="list"></div>
   </div>
 </div>
@@ -225,8 +225,8 @@
   <ol>
     <li>왼쪽 위 <b>닉네임</b>을 눌러 닉네임을 정합니다.</li>
     <li>할 일은 <b>모드 선택</b>과 <b>글자수 기록</b>뿐입니다.</li>
-    <li>모드 선택 기능이 생겼습니다. <b>원고</b> 버튼을 누르면 원고 &gt; 퇴고 &gt; 구상으로 스위치됩니다. <b>원고 모드</b>를 선택했을 경우 시작 글자수를 입력하고 엔터를 쳐주세요. <b>퇴고</b> 및 <b>구상</b> 모드를 선택한 경우 공란으로 엔터를 쳐서 확정해주세요. 모드는 중간에 바꿀 수 있습니다.</li>
-    <li>집중 세션 진행 후, 휴식 10분 + 다음 집중 5분 총 15분 간 진행사항을 기록합니다. 함께 쓰는 느낌을 위해 시간을 제한했어요. 원고 모드일 경우 진행 글자수를 입력하고 엔터, 퇴고 및 구상 모드일 경우 메모를 입력하거나 공란으로 엔터를 치세요.</li>
+    <li>모드 선택 기능이 생겼습니다. <b>원고</b> 버튼을 누르면 원고 &gt; 퇴고 &gt; 자유로 스위치됩니다. <b>원고</b> 및 <b>퇴고</b> 모드를 선택했을 경우 시작 글자수를 입력하고 엔터를 쳐주세요. 글자수가 합산과 1등에 집계됩니다. <b>자유</b> 모드는 구상·자료 조사처럼 글자수를 세지 않는 작업용으로, 공란으로 엔터를 쳐서 확정해주세요. 모드는 중간에 바꿀 수 있습니다.</li>
+    <li>집중 세션 진행 후, 휴식 10분 + 다음 집중 5분 총 15분 간 진행사항을 기록합니다. 함께 쓰는 느낌을 위해 시간을 제한했어요. 원고 및 퇴고 모드일 경우 진행 글자수를 입력하고 엔터, 자유 모드일 경우 메모를 입력하거나 공란으로 엔터를 치세요.</li>
     <li><b>이어하기</b> 기능이 생겼습니다. 세션 후 진행 글자수를 기록하면 이어하기 여부를 물어봅니다. 누르면 다음 세션 대기 목록에 닉네임이 올라갑니다. 원고를 바꿀 땐 목록에서 시작값을 고치세요.</li>
     <li>세션 <b>끝값</b>을 고치면 다음 세션의 시작값도 바뀝니다. 세션 <b>시작값</b>을 바꾸면 이전 세션의 끝값은 바뀌지 않습니다. 중간에 새 원고를 시작할 경우 시작값 수정을 활용하세요. 모드와 메모도 고칠 수 있고, 모드를 바꿔도 글자수는 남습니다. 지우려면 칸을 비우세요.</li>
     <li><b>공용 타이머</b>는 매시 00~50분 집중, 50~00분 휴식입니다.</li>
@@ -262,7 +262,8 @@ const st = {
 let pw = st.get('pw', ''), nick = st.get('nick', '');
 let pin = st.get('pin', false), bell = st.get('bell', true), open = st.get('open', false);
 let badges = new Map();
-const MODES = ['write', 'revise', 'plan'], MNAME = { write: '원고', revise: '퇴고', plan: '구상' }, MCH = { write: '원', revise: '퇴', plan: '구' };
+const MODES = ['write', 'revise', 'plan'], MNAME = { write: '원고', revise: '퇴고', plan: '자유' }, MCH = { write: '원', revise: '퇴', plan: '자' };
+const CNT = m => m !== 'plan';   // 글자수를 세는 모드(원고·퇴고). 자유는 비집계
 let wmode = 'write';   // 지금 쓰는 모드(입력칸 옆 버튼)
 const EMOJI = ['🏅','🥇','🍅','👑','🏆','🌟','🍓','🍒','🍑','🧁','🍩','🍀','🌸','🔥','🐣','🐰','🐱','🐻','🦊','🐸'];
 let mode = 'count', rows = [], offset = 0, lastPhase = null, lastSec = null, editingRow = null;
@@ -454,18 +455,18 @@ function setAnchor(a, notify){
 const myRows = () => rows.filter(r => r.nick === nick);
 const rowFor = T => myRows().find(r => r.slot === T);
 const todayMine = () => myRows().filter(r => r.slot >= dayFrom(now())).sort((a, b) => a.slot - b.slot);
-// 원고 글자수로 셀 수 있는 줄(합산·1등은 이것만)
-const counts = r => r.mode === 'write' && r.done && r.start != null && r.end != null;
+// 글자수로 셀 수 있는 줄(원고·퇴고, 합산·1등은 이것만)
+const counts = r => CNT(r.mode) && r.done && r.start != null && r.end != null;
 const gain = r => counts(r) ? r.end - r.start : 0;
 const startedWrite = () => todayMine().some(r => r.start != null);
 // 세션 시작값: 직전 원고 세션의 끝값(없으면 오늘 시작 글자수)
 function defStart(T){
-  const mine = todayMine(), prev = mine.filter(r => r.slot < T && r.mode === 'write' && r.end != null).pop();
+  const mine = todayMine(), prev = mine.filter(r => r.slot < T && CNT(r.mode) && r.end != null).pop();
   if (prev) return prev.end;
   const first = mine.find(r => r.start != null);
   return first ? first.start : 0;
 }
-const lastEnd = () => { const x = todayMine().filter(r => r.mode === 'write' && r.end != null).pop(); return x ? x.end : null; };
+const lastEnd = () => { const x = todayMine().filter(r => CNT(r.mode) && r.end != null).pop(); return x ? x.end : null; };
 async function put(T, s, e, m = 'write', memo = null, done = true){
   await rpc('pmpm_put', { pw, p_nick: nick, p_slot: isoOf(T), p_start: s, p_end: e, p_mode: m, p_memo: memo, p_done: done });
 }
@@ -473,7 +474,7 @@ function setWmode(m){
   wmode = m; st.set('wmode', { d: dayStart(now()), m });
   const b = $('bMode'); b.textContent = MNAME[m]; b.className = m;
   const inp = $('inp');
-  if (mode === 'count'){ if (m === 'write') inp.setAttribute('inputmode', 'numeric'); else inp.removeAttribute('inputmode'); }
+  if (mode === 'count'){ if (CNT(m)) inp.setAttribute('inputmode', 'numeric'); else inp.removeAttribute('inputmode'); }
   renderSession();
 }
 
@@ -481,26 +482,26 @@ function setWmode(m){
 function renderSession(){
   const T = target(), ed = editable(), r = rowFor(T);
   $('nick').textContent = nick || '닉네임';
-  const needStart = wmode === 'write' && !startedWrite();
-  const needJoin = wmode !== 'write' && !todayMine().length;
+  const needStart = CNT(wmode) && !startedWrite();
+  const needJoin = wmode === 'plan' && !todayMine().length;
   const done = r && r.done;
   $('sDiff').textContent = '';
   const inp = $('inp');
   let ph = '', tip = '';
   if (mode === 'pw'){ ph = '공용 비밀번호를 입력하세요.'; tip = '공용 비밀번호를 입력합니다.'; }
   else if (mode === 'nick'){ ph = '닉네임을 입력하세요.'; tip = '닉네임을 입력하고 엔터를 누릅니다.'; }
-  else if (needStart){ ph = '오늘의 시작 글자수를 입력하세요.'; tip = '오늘 쓰기 시작할 때 원고의 전체 글자수를 입력합니다. 퇴고·구상 모드라면 입력하지 않아도 됩니다.'; }
+  else if (needStart){ ph = '오늘의 시작 글자수를 입력하세요.'; tip = '오늘 쓰기 시작할 때 원고의 전체 글자수를 입력합니다. 자유 모드라면 입력하지 않아도 됩니다.'; }
   else if (needJoin){ ph = `${MNAME[wmode]} 모드예요. 엔터를 눌러 확정하세요.`; tip = `오늘 ${MNAME[wmode]}(으)로 참여합니다. 시작 글자수는 필요 없습니다.`; }
   else if (!ed){
-    ph = wmode === 'write' ? '집중 세션 종료 후 글자수를 입력하세요.' : '집중 세션 종료 후 기록하세요.';
+    ph = CNT(wmode) ? '집중 세션 종료 후 글자수를 입력하세요.' : '집중 세션 종료 후 기록하세요.';
     tip = '휴식이 시작될 때부터 다음 집중 시작 후 5분까지 입력할 수 있습니다.';
   }
   else if (done){ ph = '입력값을 수정하려면 하단 기록을 더블클릭하세요.'; tip = '클릭하면 기록 목록이 열립니다.'; }
-  else if (wmode === 'write'){ ph = '글자수를 입력하세요.'; tip = '지금 원고의 전체 글자수를 입력하고 엔터를 누릅니다. 이번 세션 차이는 자동으로 계산됩니다.'; }
+  else if (CNT(wmode)){ ph = '글자수를 입력하세요.'; tip = '지금 원고의 전체 글자수를 입력하고 엔터를 누릅니다. 이번 세션 차이는 자동으로 계산됩니다.'; }
   else { ph = '메모를 남기거나 엔터를 누르세요.'; tip = `이번 세션을 ${MNAME[wmode]}(으)로 기록합니다. 메모는 선택입니다.`; }
   inp.placeholder = ph; inp.title = tip; $('fEnd').title = tip;
   inp.disabled = mode === 'count' && !needStart && !needJoin && (!ed || done);
-  // 오늘 합산(시계 안): 원고 글자수만
+  // 오늘 합산(시계 안): 원고·퇴고 글자수만
   const day = todayMine().reduce((a, x) => a + gain(x), 0);
   $('tDay').textContent = mode === 'count' ? (day < 0 ? '(' + Math.abs(day).toLocaleString('ko-KR') + ')' : day.toLocaleString('ko-KR')) : '';
 }
@@ -564,7 +565,7 @@ function renderList(){
       el.append(mc);
       const cnt = counts(r), na = (v, c) => [v == null ? '–' : num(v), v == null ? c + ' na' : c];
       el.append(...[na(r.start, 'v'), na(r.end, 'v')].map(([txt, c]) => { const x = document.createElement('span'); x.className = c; x.textContent = txt; return x; }));
-      if (r.mode !== 'write' && r.memo){
+      if (!CNT(r.mode) && r.memo){
         const m = document.createElement('span'); m.className = 'v memo'; m.textContent = r.memo; m.title = r.memo; el.append(m);
       } else {
         [[cnt ? sgn(r.end - r.start) : '–', cnt ? 'v d w' : 'v na w'], [cnt ? sgn(cum.get(r.nick + '|' + r.slot)) : '–', cnt ? 'v s' : 'v na s']].forEach(([txt, c]) => {
@@ -612,7 +613,7 @@ function lock(){ pw = ''; st.set('pw', ''); rows = []; renderList(); setMode('pw
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   const v = $('inp').value.trim();
-  if (!v && !(mode === 'count' && wmode !== 'write')) return;
+  if (!v && !(mode === 'count' && wmode === 'plan')) return;
   if (mode === 'pw'){
     try{
       const ok = await rpc('pmpm_check', { pw: v });
@@ -625,16 +626,16 @@ $('form').addEventListener('submit', async e => {
   if (mode === 'nick'){ nick = v.slice(0, 20); st.set('nick', nick); setMode('count'); load(); return; }
   const n = parseInt(v.replace(/[^\d]/g, ''), 10);
   try{
-    if (wmode === 'write' && !startedWrite()){
+    if (CNT(wmode) && !startedWrite()){
       // 오늘 시작 글자수: 지금 세션의 대기 줄로
       if (isNaN(n)) return;
       let T = target(); if (T < dayFrom(now())) T = slotOf(now());
       const r = rowFor(T);
-      await put(T, n, r ? r.end : null, 'write', r ? r.memo : null, r ? r.done : false);
+      await put(T, n, r ? r.end : null, wmode, r ? r.memo : null, r ? r.done : false);
       $('inp').value = ''; await load(); return;
     }
-    if (wmode !== 'write' && !todayMine().length){
-      // 퇴고·구상으로 오늘 참여 확정: 지금 세션 대기 줄로
+    if (wmode === 'plan' && !todayMine().length){
+      // 자유 모드로 오늘 참여 확정: 지금 세션 대기 줄로
       let T = target(); if (T < dayFrom(now())) T = slotOf(now());
       await put(T, null, null, wmode, v || null, false);
       $('inp').value = ''; await load(); flash(`${MNAME[wmode]}(으)로 참여했어요`); return;
@@ -643,10 +644,10 @@ $('form').addEventListener('submit', async e => {
     const T = target(), r = rowFor(T);
     if (r && r.done){ flash('수정은 하단 기록을 더블클릭하세요'); return; }
     let endVal = null;
-    if (wmode === 'write'){
+    if (CNT(wmode)){
       if (isNaN(n)) return;
       endVal = n;
-      await put(T, r && r.start != null ? r.start : defStart(T), n, 'write', r ? r.memo : null, true);
+      await put(T, r && r.start != null ? r.start : defStart(T), n, wmode, r ? r.memo : null, true);
     } else {
       await put(T, r ? r.start : null, r ? r.end : null, wmode, v || null, true);
     }
@@ -657,14 +658,14 @@ $('form').addEventListener('submit', async e => {
 });
 // 세션을 기록하면 다음 세션도 이어 할지 묻기 → 이어하면 다음 세션 대기 중에 올림
 async function askContinue(T, endVal){
-  const sub = wmode === 'write'
+  const sub = CNT(wmode)
     ? `다음 세션 대기 중에 올라가고, 시작 글자수는 ${num(endVal)}자로 잡혀요. 원고를 바꾼다면 목록에서 시작값을 고치세요.`
     : `다음 세션 대기 중에 ${MNAME[wmode]}(으)로 올라가요.`;
   const ok = await ask('다음 세션도 이어서 할까요?', sub, false, '이어하기', '여기까지');
   if (!ok) return;
   try{
     const next = T + PERIOD;
-    if (!rowFor(next)) await put(next, wmode === 'write' ? endVal : lastEnd(), null, wmode, null, false);
+    if (!rowFor(next)) await put(next, CNT(wmode) ? endVal : lastEnd(), null, wmode, null, false);
     await load(); flash('다음 세션 대기 중에 올렸어요');
   }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
 }
@@ -699,7 +700,7 @@ function editRow(el, r){
     const ns = parse(iS), ne = parse(iE), memo = iM.value.trim();
     editingRow = null;
     if (save && (ns !== r.start || ne !== r.end || nm !== r.mode || memo !== r.memo)){
-      const done = r.done || (nm === 'write' && ne != null);
+      const done = r.done || (CNT(nm) && ne != null);
       try{
         await put(r.slot, ns, ne, nm, memo || null, done);
         // 다음 원고 세션의 시작값이 이 줄의 끝값을 이어받았다면 같이 고침
@@ -759,7 +760,7 @@ function dayCheck(t){
   const off = anchorRaw !== null && anchorRaw >= d0 - DAY && anchorRaw < d0 ? ((anchorRaw % PERIOD) + PERIOD) % PERIOD : 0;
   const prevSlot = Math.floor((d0 - 1000 - off) / PERIOD) * PERIOD + off;
   const pr = y.find(r => r.slot === prevSlot);
-  const yw = y.filter(r => r.mode === 'write' && r.end != null);
+  const yw = y.filter(r => CNT(r.mode) && r.end != null);
   dayCtx = { d0, y, prevSlot, last: yw.length ? yw[yw.length - 1].end : null };
   $('dSecNow').style.display = y.length && !(pr && pr.done) ? '' : 'none';
   $('dayModal').classList.remove('asking');
