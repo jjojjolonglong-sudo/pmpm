@@ -59,10 +59,11 @@
   #pick .grid button.sel{ border-color:var(--acc); background:#fff; }
   #help .box{ padding:18px 18px 16px; }
   #help h3{ font-size:15px; font-weight:700; color:#2a2a2a; text-align:center; margin-bottom:12px; }
-  #help .qa p{ display:flex; gap:10px; font-size:12px; line-height:1.55; color:#444; padding:6px 0; border-bottom:1px solid #f0f0f0; word-break:keep-all; }
+  #help .qa p{ font-size:12px; line-height:1.55; color:#444; padding:7px 0; border-bottom:1px solid #f0f0f0; word-break:keep-all; }
   #help .qa p:last-child{ border-bottom:0; }
-  #help .qa .q{ flex:none; width:66px; font-weight:800; color:#222; white-space:nowrap; }
-  #help .qa p span{ flex:1; min-width:0; }
+  #help .qa .q{ display:block; font-size:12.5px; font-weight:800; color:#222; margin-bottom:1px; }
+  #help .qa .q::after{ content:""; }
+  #help .qa p span{ display:block; }
   #help .qa p b{ color:#222; }
   #help li b{ color:#222; font-weight:700; }
   #dayModal{ position:fixed; inset:0; background:rgba(0,0,0,.28); display:none; align-items:center; justify-content:center; z-index:11; }
@@ -233,18 +234,24 @@
 <div id="help" title="아무 데나 누르면 닫힙니다."><div class="box">
   <h3>사용법</h3>
   <div class="qa">
-    <p><b class="q">시작하기</b><span><b>[원고]</b> 모드에서 시작 글자수를 넣고 <b>[참여]</b>. 글자수를 안 셀 땐 <b>[자유]</b>로 바꾸고 <b>[참여]</b>.</span></p>
-    <p><b class="q">세션 끝</b><span>휴식 ~ 다음 집중 5분 안에 글자수(자유는 메모, 공란 가능)를 넣고 <b>[했어요]</b>.</span></p>
-    <p><b class="q">계속 · 그만</b><span><b>[했어요]</b> 뒤 창에서 <b>[이어하기]</b> 또는 <b>[여기까지]</b>. 다시 할 땐 <b>[참여]</b>.</span></p>
-    <p><b class="q">모드</b><span><b>[원고]</b>를 누르면 원고 → 퇴고 → 자유. 원고·퇴고만 합산돼요.</span></p>
-    <p><b class="q">기록 고치기</b><span><b>∨</b>로 목록을 펼쳐 내 기록을 더블클릭. 끝값을 고치면 이어진 다음 시작값도 같이 바뀌어요.</span></p>
-    <p><b class="q">새 원고</b><span>목록에서 그 세션의 시작값만 고치세요.</span></p>
-    <p><b class="q">타이머</b><span>매시 00~50분 집중, 50~00분 휴식. <b>[지금&nbsp;시작]</b>·<b>[정시&nbsp;시작]</b>은 상의 후 한 사람만.</span></p>
-    <p><b class="q">오전 5시</b><span>새 날이 시작돼요. 뜨는 창에서 못 적은 글자수나 오늘 시작 글자수를 넣으세요.</span></p>
-    <p><b class="q">위쪽 버튼</b><span><b>?</b> 사용법 · <b>핀</b> 항상 위 · <b>종</b> 알람 · <b>∨</b> 기록 펼치기</span></p>
-    <p><b class="q">표시</b><span><b>1</b> 오늘 1등 · 이모지 어제 1등(내 것은 더블클릭해 변경) · 대기 중 세션을 기다리는 사람</span></p>
-    <p><b class="q">기록 받기</b><span>누르면 클립보드에도 복사돼요. 시트나 엑셀에 붙여넣기.</span></p>
-    <p><b class="q">제작자</b><span>'네카리' 방 친구들을 위해 만든 앱이에요. 여기서만 써 주시고, 불편한 점은 문의 주세요!</span></p>
+    <p><b class="q">처음 써봐요</b><span><b>[닉네임]</b> 입력</span></p>
+    <p><b class="q">오늘 처음 켰어요</b><span>글자수 기록 시 <b>[원고]</b>, <b>[퇴고]</b> 중 선택 후 글자수 입력하고 <b>[참여]</b>, 기록 안 할 시 <b>[자유]</b> 선택 후 메모를 넣거나 공란으로 <b>[참여]</b>, <b>[참여]</b> 클릭 대신 Enter 가능</span></p>
+    <p><b class="q">집중 세션이 이미 시작했어요</b><span>남은 시간 집중, 혹은 다음 집중 세션에 참여해도 무방</span></p>
+    <p><b class="q">집중 세션이 끝났어요</b><span>휴식 10분 + 다음 집중 5분 총 15분 안에 방금 진행한 글자수 혹은 메모 기록 후 <b>[했어요]</b> 혹은 Enter</span></p>
+    <p><b class="q">계속/그만할래요</b><span>팝업창에서 <b>[이어하기]</b> 혹은 <b>[여기까지]</b></span></p>
+    <p><b class="q">그만했는데 다시할래요</b><span>글자수 입력 후 <b>[참여]</b>, 공란으로 두고 <b>[참여]</b>하면 마지막 글자수 자동 인식</span></p>
+    <p><b class="q">원고하다 퇴고할래요</b><span>원고/퇴고/자유 클릭해서 스위치</span></p>
+    <p><b class="q">기록을 고칠래요</b><span>우측 상단 펼치기 버튼 누르고 내 기록 더블클릭해서 수정 (원고/퇴고/자유, 글자수, 메모)</span></p>
+    <p><b class="q">시작값만 고칠래요/새 원고를 시작해서 글자수를 새로 계산해야 해요</b><span>시작값 수정</span></p>
+    <p><b class="q">끝값만 고칠래요</b><span>끝값을 고치면 다음 세션 시작값도 수정되므로, 다음 세션 시작값을 기억해둔 뒤 끝값 수정 후 복원</span></p>
+    <p><b class="q">언제 시작하고 끝나나요</b><span>00분에 집중 세션 시작, 50분에 휴식 세션 시작, 총 1시간 사이클</span></p>
+    <p><b class="q">정시를 기다리지 않고 바로 시작할래요</b><span>참여자끼리 상의 후 한 사람만 <b>[지금 시작]</b> 클릭</span></p>
+    <p><b class="q">다시 정시에 시작할래요</b><span>동일한 방법으로 같은 자리의 <b>[정시 시작]</b> 클릭</span></p>
+    <p><b class="q">자정이 되었는데 이어서 작업할래요</b><span>초기화는 5시이므로 계속 진행 가능</span></p>
+    <p><b class="q">오전 5시가 됐는데 복잡한 창이 떠요</b><span>초기화 타임으로, 진행 중이던 세션은 끊어지고 정시 집중 세션이 시작됩니다. <b>[현재 글자수 입력하기]</b>는 어제의 끝값이자 오늘의 시작값으로 인식되고, <b>[시작 글자수 입력하기]</b>는 오늘의 시작값으로 인식됩니다.</span></p>
+    <p><b class="q">우측 상단 버튼이 궁금해요</b><span><b>[?]</b> 사용법 / <b>[핀]</b> 항상 위 고정 / <b>[종]</b> 알람음 / <b>[∨]</b> 오늘 기록 펼치기 접기</span></p>
+    <p><b class="q">내 기록을 모아서 볼래요</b><span><b>[기록 받기]</b>를 활용, csv파일이 다운로드 되며 클립보드에도 내용이 복사됨</span></p>
+    <p><b class="q">제작자가 궁금해요</b><span>여러분이 아는 그 사람입니다. '네카리'방 친구들과 집필 동기 부여를 위해 앱을 만들었어요. 여기서만 쓰시고 불편한 건 문의 주세요.</span></p>
   </div>
 </div></div>
 <div id="dayModal"><div class="box">
