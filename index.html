@@ -807,8 +807,8 @@ function dayCheck(t){
 // 창이 작아서 안내창이 잘리지 않게, 떠 있는 동안 창을 늘림
 function dayFit(){
   requestAnimationFrame(() => {
-    const ov = ['dayModal', 'help', 'pick'].map($).find(x => x.classList.contains('on'));
-    $('app').style.minHeight = ov ? (ov.querySelector('.box').offsetHeight + (ov.id === 'help' ? 0 : 28)) + 'px' : '';
+    const ov = ['dayModal', 'pick'].map($).find(x => x.classList.contains('on'));   // 사용법은 창을 늘리지 않고 안에서 스크롤
+    $('app').style.minHeight = ov ? (ov.querySelector('.box').offsetHeight + 28) + 'px' : '';
     fit(true);
   });
 }
