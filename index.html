@@ -142,7 +142,7 @@
   .cols span.s, .r span.s{ width:62px; }
   .cols span.w, .r span.w{ width:56px; }
   .cols span.m, .r span.m{ width:24px; padding-left:0; text-align:center; flex:none; display:flex; justify-content:center; }
-  .r span.memo{ width:118px; flex:none; padding-left:6px; color:var(--sub); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+  .r span.memo{ width:226px; flex:none; padding-left:4px; color:var(--sub); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
   .cols span.v, .r span.v{ padding-left:4px; }
   #list{ max-height:236px; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
   .cols{ padding-right:6px; }   /* 목록 스크롤바(6px) 자리만큼 → 제목줄과 칸 맞춤 */
@@ -164,9 +164,11 @@
   .r input{ width:100%; height:20px; border:1px solid var(--acc); border-radius:2px; background:#fff; color:var(--ink);
     font:inherit; font-size:11.5px; text-align:right; padding:0 3px; outline:none; font-variant-numeric:tabular-nums; user-select:text; }
   .r .v.na{ color:var(--line); }
-  .r.r2 span.ms{ width:78px; flex:none; }   /* 시작 메모: 모드+시작 칸 */
-  .r.r2 span.me{ width:172px; flex:none; padding-left:4px; }   /* 끝 메모: 끝~합산 칸 */
-  .r.r2 input{ text-align:left; }
+  .r span.v.ms{ width:108px; }   /* 시작 메모: 시작~끝 자리 */
+  .r span.v.me{ width:118px; }   /* 끝 메모: 차이~합산 자리 */
+  .r span.v.em input{ text-align:left; }
+  .r.editing .em, .r.editing.ed-memo .en{ display:none; }
+  .r.editing.ed-memo .em{ display:block; }
   .mc{ display:inline-grid; place-items:center; width:18px; height:16px; border-radius:3px; color:#fff; font-size:10px; font-weight:800; line-height:1; }
   .mc.write{ background:#c23b2f; } .mc.revise{ background:#4a72b0; } .mc.plan{ background:#8a63b8; }
   .r.editing .mc{ cursor:pointer; outline:1px dashed var(--acc); outline-offset:1px; }
@@ -605,10 +607,11 @@ function renderList(){
       mc.title = MNAME[r.mode] + (memoTxt ? ' · ' + memoTxt : '');
       el.append(mc);
       const cnt = counts(r), na = (v, c) => [v == null ? '–' : num(v), v == null ? c + ' na' : c];
-      el.append(...[na(r.start, 'v'), na(r.end, 'v')].map(([txt, c]) => { const x = document.createElement('span'); x.className = c; x.textContent = txt; return x; }));
       if (!CNT(r.mode) && memoTxt){
+        // 자유: 시작 자리부터 왼쪽 정렬로 '시작 메모 // 끝 메모'
         const m = document.createElement('span'); m.className = 'v memo'; m.textContent = memoTxt; m.title = memoTxt; el.append(m);
       } else {
+        el.append(...[na(r.start, 'v'), na(r.end, 'v')].map(([txt, c]) => { const x = document.createElement('span'); x.className = c; x.textContent = txt; return x; }));
         [[cnt ? sgn(r.end - r.start) : '–', cnt ? 'v d w' : 'v na w'], [cnt ? sgn(cum.get(r.nick + '|' + r.slot)) : '–', cnt ? 'v s' : 'v na s']].forEach(([txt, c]) => {
           const x = document.createElement('span'); x.className = c; x.textContent = txt; el.append(x);
         });
@@ -732,20 +735,20 @@ function editRow(el, r){
     nm = MODES[(MODES.indexOf(nm) + 1) % 3];
     chip.className = 'mc ' + nm; chip.textContent = MCH[nm];
   });
-  const cells = el.querySelectorAll('span.v');
-  const mk = (cell, val, numeric) => { const i = document.createElement('input'); if (numeric) i.inputMode = 'numeric'; i.value = val == null ? '' : val; cell.textContent = ''; cell.classList.remove('na'); cell.append(i); return i; };
-  const iS = mk(cells[0], r.start, true), iE = mk(cells[1], r.end, true);
-  // 첫 줄: 차이·합산 자리는 비워 둠 / 둘째 줄: 시작 메모(모드+시작 칸), 끝 메모(끝~합산 칸)
-  for (let k = 2; k < cells.length; k++) cells[k].remove();
-  [['v w', ''], ['v s', '']].forEach(([c]) => { const x = document.createElement('span'); x.className = c; el.append(x); });
-  const r2 = document.createElement('div'); r2.className = 'r r2 editing';
-  r2.innerHTML = '<span class="n"></span><span class="ms"></span><span class="me"></span>';
-  el.after(r2);
-  const iM = mk(r2.children[1], r.memo, false); iM.placeholder = '시작 메모';
-  const iME = mk(r2.children[2], r.memoEnd, false); iME.placeholder = '끝 메모';
-  const inside = () => el.contains(document.activeElement) || r2.contains(document.activeElement);
-  fit();
-  iS.focus(); iS.select();
+  // 글자수 칸(시작·끝)과 메모 칸(시작 메모: 시작~끝 자리, 끝 메모: 차이~합산 자리)을 둘 다 만들고 모드에 따라 하나만 보임
+  el.querySelectorAll('span.v').forEach(c => c.remove());
+  const cell = c => { const x = document.createElement('span'); x.className = c; el.append(x); return x; };
+  const mk = (c, val, numeric, ph) => { const i = document.createElement('input'); if (numeric) i.inputMode = 'numeric'; i.value = val == null ? '' : val; if (ph) i.placeholder = ph; cell(c).append(i); return i; };
+  const iS = mk('v en', r.start, true), iE = mk('v en', r.end, true);
+  cell('v w en'); cell('v s en');
+  const iM = mk('v ms em', r.memo, false, '시작 메모'), iME = mk('v me em', r.memoEnd, false, '끝 메모');
+  const inside = () => el.contains(document.activeElement);
+  const show = first => {
+    el.classList.toggle('ed-memo', !CNT(nm));
+    if (first){ const i = CNT(nm) ? iS : iM; i.focus(); i.select(); }
+  };
+  chip.addEventListener('click', () => show(true));
+  show(true);
   let closed = false;
   const parse = i => { const t = i.value.replace(/[^\d]/g, ''); return t === '' ? null : parseInt(t, 10); };
   const close = async save => {
@@ -765,14 +768,13 @@ function editRow(el, r){
     }
     await load();
   };
-  const order = [iS, iE, iM, iME];
-  order.forEach((i, k) => {
+  [[iS, iE], [iM, iME]].forEach(order => order.forEach((i, k) => {
     i.addEventListener('keydown', e => {
       if (e.key === 'Enter'){ e.preventDefault(); if (k < order.length - 1){ order[k + 1].focus(); order[k + 1].select(); } else close(true); }
       if (e.key === 'Escape'){ e.preventDefault(); close(false); }
     });
     i.addEventListener('blur', () => setTimeout(() => { if (!inside()) close(true); }, 0));
-  });
+  }));
 }
 
 /* ---------- 버튼 ---------- */
