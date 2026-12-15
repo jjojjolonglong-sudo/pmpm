@@ -243,6 +243,7 @@
     <p><b class="q">처음 써봐요</b><span><b>[닉네임]</b> 입력</span></p>
     <p><b class="q">오늘 처음 켰어요</b><span>글자수 기록 시 <b>[원고]</b>, <b>[퇴고]</b> 중 선택 후 글자수 입력하고 <b>[참여]</b>, 기록 안 할 시 <b>[자유]</b> 선택 후 메모를 넣거나 공란으로 <b>[참여]</b>, <b>[참여]</b> 클릭 대신 Enter 가능</span></p>
     <p><b class="q">집중 세션이 이미 시작했어요</b><span>남은 시간 집중, 혹은 다음 집중 세션에 참여해도 무방</span></p>
+    <p><b class="q">첫 세션 끝을 제때 못 넣었어요</b><span>오늘 첫 기록은 입력 시간이 지나도 이후 휴식 시간 아무 때나 글자수 혹은 메모를 넣으면 첫 세션으로 기록돼요</span></p>
     <p><b class="q">집중 세션이 끝났어요</b><span>휴식 10분 + 다음 집중 5분 총 15분 안에 방금 진행한 글자수 혹은 메모 기록 후 <b>[했어요]</b> 혹은 Enter</span></p>
     <p><b class="q">계속/그만할래요</b><span>팝업창에서 <b>[이어하기]</b> 혹은 <b>[여기까지]</b></span></p>
     <p><b class="q">그만했는데 다시할래요</b><span>글자수 입력 후 <b>[참여]</b>, 공란으로 두고 <b>[참여]</b>하면 마지막 글자수 자동 인식</span></p>
@@ -511,10 +512,15 @@ function inState(){
   if (wmode === 'plan' && !todayMine().length) return 'joinDay';
   const t = now(), T = target(t), r = rowFor(T), ed = editable(t);
   if (ed && r && !r.done) return 'record';          // 참여한 세션이 끝남 → 기록
+  if (ed && !r && firstOpen(t)) return 'record';     // 오늘 첫 기록은 늦게 와도 기록
+  if (!ed && firstOpen(t)) return 'locked';          // 첫 기록이 열려 있는 동안 집중 중엔 잠금(실수로 둘째 줄을 만들지 않게)
   if (!rowFor(joinSlot(t))) return 'join';           // 참여 중인 세션이 없음(여기까지 뒤 등) → 참여
   if (ed && r && r.done) return 'done';
   return 'locked';
 }
+// 오늘 첫 기록 예외: 오늘 내 줄이 하나뿐이고 끝을 안 넣었으면, 그 세션이 지나도 이후 어느 휴식(입력 시간)에든 끝을 넣을 수 있어요 → 그 첫 줄(첫 세션)에 기록
+// 둘째 줄부터는 원래대로 '그 세션 바로 뒤 입력 시간'에만 기록
+function firstOpen(t = now()){ const m = todayMine(); if (m.length !== 1) return null; const r = m[0]; return !r.done && r.slot < target(t) ? r : null; }
 // 참여할 세션: 집중 중(시작 5분 포함)이면 지금 세션, 휴식 중이면 다음 세션
 function joinSlot(t = now()){ const S = slotOf(t); return t - S < FOCUS ? S : S + PERIOD; }
 
@@ -688,7 +694,7 @@ $('form').addEventListener('submit', async e => {
     }
     if (s === 'locked'){ flash('지금은 입력 시간이 아니에요'); return; }
     if (s === 'done'){ flash('수정은 하단 기록을 더블클릭하세요'); return; }
-    const T = target(), r = rowFor(T);
+    const fo = !rowFor(target()) && firstOpen(), T = fo ? fo.slot : target(), r = rowFor(T);   // 첫 기록 예외면 그 첫 줄에
     let endVal = null;
     if (cnt){
       if (isNaN(n)) return needNum();
@@ -700,19 +706,20 @@ $('form').addEventListener('submit', async e => {
     }
     $('inp').value = '';
     await load();
-    askContinue(T, endVal);
+    askContinue(T, endVal, fo ? target() : T);
   }catch(err){ if (err.message !== 'pw') flash('저장 실패'); }
 });
 
 // 세션을 기록하면 다음 세션도 이어 할지 묻기 → 이어하면 다음 세션 대기 중에 올림
-async function askContinue(T, endVal){
+// base: 방금 끝난 세션(첫 기록 예외로 지난 줄에 기록했어도 이어하기는 다가오는 세션에)
+async function askContinue(T, endVal, base = T){
   const sub = CNT(wmode)
     ? `다음 세션 대기 중에 올라가고, 시작 글자수는 ${num(endVal)}자로 잡혀요. 원고를 바꾼다면 목록에서 시작값을 고치세요.`
     : `다음 세션 대기 중에 ${MNAME[wmode]}(으)로 올라가고, 시작 메모도 이어받아요.`;
   const ok = await ask('다음 세션도 이어서 할까요?', sub, false, '이어하기', '여기까지');
   if (!ok) return;
   try{
-    const next = T + PERIOD;
+    const next = base + PERIOD;
     const cur = rowFor(T);   // 시작 메모는 다음 세션으로 이어받음
     if (!rowFor(next)) await put(next, CNT(wmode) ? endVal : lastEnd(), null, wmode, cur && cur.memo || null, false);
     await load(); flash('다음 세션 대기 중에 올렸어요');
