@@ -965,8 +965,15 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
   const pm = () => Math.random() < .5 ? -1 : 1;
   const born = top => {
     const r = Math.round(rnd(3.6, 7.4) * 2) / 2;
-    return { r, x: rnd(-20, W + 20), y: top ? -12 : rnd(0, H2),
-      v: 7 + (r - 3.5) * 2.4 + rnd(-2, 2.5), wind: rnd(-5, 5),                     // 큰 것은 조금 빠르게, 저마다 비스듬히
+    // 후보 자리 12곳 중 다른 눈송이와 가장 먼 곳을 고름(뭉치지 않게)
+    let x = 0, y = 0, far = -1;
+    for (let i = 0; i < 12; i++){
+      const cx = rnd(-10, W + 10), cy = top ? rnd(-34, -12) : rnd(-10, H2);
+      let m = 1e9; for (const o of flakes) if (o.y < H2 + 12) m = Math.min(m, (o.px - cx) ** 2 + (o.y - cy) ** 2);
+      if (m > far){ far = m; x = cx; y = cy; }
+    }
+    return { r, x, y, px: x,
+      v: 1.3 * (7 + (r - 3.5) * 2.4 + rnd(-2, 2.5)), wind: rnd(-5, 5),                     // 큰 것은 조금 빠르게, 저마다 비스듬히
       s1: rnd(1, 13), f1: rnd(.22, .75), p1: rnd(0, TAU),                          // 느린 흔들림
       s2: rnd(0, 3.5), f2: rnd(.9, 2.1), p2: rnd(0, TAU),                          // 빠른 흔들림
       a: rnd(0, TAU), spin: pm() * TAU / rnd(6, 15),                               // 한 바퀴 6~15초
@@ -1001,25 +1008,38 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
     q.globalAlpha = 1; q.strokeStyle = '#fff'; q.lineWidth = 1.05; q.stroke();
   });
   // 반짝임은 투명도로만: 평소 은은하다가 빛을 받는 각도를 지날 때 또렷해짐
+  const swing = (f, t) => Math.sin(t * f.f1 + f.p1) * f.s1 + Math.sin(t * f.f2 + f.p2) * f.s2;
+  // 가까워지면 서로 옆으로 살짝 비켜 감
+  const NEAR = 30;
+  const part = dt => {
+    for (let i = 0; i < flakes.length; i++) for (let j = i + 1; j < flakes.length; j++){
+      const a = flakes[i], b = flakes[j], dy = a.y - b.y; if (dy > NEAR || dy < -NEAR) continue;
+      const dx = a.px - b.px, d = Math.sqrt(dx * dx + dy * dy); if (d >= NEAR) continue;
+      const m = (1 - d / NEAR) * 26 * dt * (dx < 0 ? -1 : 1);
+      a.x += m; b.x -= m;
+    }
+  };
   const draw = (f, t, rim) => {
     const lit = Math.pow((Math.cos(f.flip ? f.tl : f.a - f.a0) + 1) / 2, 7);
-    const x = f.x + Math.sin(t * f.f1 + f.p1) * f.s1 + Math.sin(t * f.f2 + f.p2) * f.s2;
+    const x = f.px = f.x + swing(f, t);
     const k = 1 - f.flip * (1 - Math.cos(f.tl)) / 2;   // 기울어진 만큼 납작하게
     const c = Math.cos(f.ax), s = Math.sin(f.ax), C = Math.cos(f.a), S = Math.sin(f.a);
     const im = crystal(f.r, rim);
     g.setTransform(c * C - s * k * S, s * C + c * k * S, -c * S - s * k * C, -s * S + c * k * C, x * dpr, f.y * dpr);
     g.globalAlpha = .45 + .55 * lit; g.drawImage(im, -im.width / 2, -im.height / 2);
   };
+  const isRest = () => document.documentElement.classList.contains('rest');
+  const amount = () => Math.round((isRest() ? 70 : 48) * Math.max(1, Math.min(H2 / 300, 1.8)));   // 휴식엔 더 많이
   const frame = ts => {
     raf = requestAnimationFrame(frame);
     if (document.hidden || ts - prev < 46) return;   // 초당 20장 정도만
     const dt = Math.min((ts - prev) / 1000, .1); prev = ts;
     if (!inSeason()){ apply(); return; }
-    const rest = document.documentElement.classList.contains('rest');
-    const want = Math.round((rest ? 34 : 20) * Math.max(1, Math.min(H2 / 300, 1.8)));
-    if (flakes.length < want && Math.random() < dt * 4) flakes.push(born(true));
+    const rest = isRest(), want = amount();
+    if (flakes.length < want && Math.random() < dt * 5) flakes.push(born(true));
     const rim = rest ? '#86bf9e' : '#d6948b';   // --rim과 같은 색
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    part(dt);
     for (let i = flakes.length - 1; i >= 0; i--){
       const f = flakes[i]; f.y += f.v * (rest ? 1.35 : 1) * dt; f.a += f.spin * dt; f.tl += f.ts * dt;
       f.x += f.wind * dt; if (f.x < -24) f.x = W + 24; else if (f.x > W + 24) f.x = -24;
@@ -1033,7 +1053,7 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
     cancelAnimationFrame(raf); raf = 0; cv.style.display = run ? '' : 'none';
     if (!run){ flakes.length = 0; return; }
     size();
-    if (!flakes.length) for (let i = 0; i < 20; i++) flakes.push(born(false));
+    if (!flakes.length) for (let i = amount(); i > 0; i--) flakes.push(born(false));
     prev = performance.now(); raf = requestAnimationFrame(frame);
   }
   $('bSnow').onclick = () => { on = !on; st.set('snow', on); apply(); };
