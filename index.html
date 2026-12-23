@@ -263,7 +263,7 @@
     <p><b class="q">다시 정시에 시작할래요</b><span>동일한 방법으로 같은 자리의 <b>[정시 시작]</b> 클릭</span></p>
     <p><b class="q">자정이 되었는데 이어서 작업할래요</b><span>초기화는 5시이므로 계속 진행 가능</span></p>
     <p><b class="q">오전 5시가 됐는데 복잡한 창이 떠요</b><span>초기화 타임으로, 진행 중이던 세션은 끊어지고 정시 집중 세션이 시작됩니다. <b>[현재 글자수 입력하기]</b>는 어제의 끝값이자 오늘의 시작값으로 인식되고, <b>[시작 글자수 입력하기]</b>는 오늘의 시작값으로 인식됩니다.</span></p>
-    <p><b class="q">우측 상단 버튼이 궁금해요</b><span><b>[눈송이]</b> 눈 켜기 끄기(1월 말까지, 내 화면만) / <b>[?]</b> 사용법 / <b>[핀]</b> 항상 위 고정 / <b>[종]</b> 알람음 / <b>[∨]</b> 오늘 기록 펼치기 접기</span></p>
+    <p><b class="q">우측 상단 버튼이 궁금해요</b><span><b>[눈송이]</b> 눈 켜기 끄기(12월 20일~31일, 내 화면만) / <b>[?]</b> 사용법 / <b>[핀]</b> 항상 위 고정 / <b>[종]</b> 알람음 / <b>[∨]</b> 오늘 기록 펼치기 접기</span></p>
     <p><b class="q">내 기록을 모아서 볼래요</b><span><b>[기록 받기]</b>를 활용, csv파일이 다운로드 되며 클립보드에도 내용이 복사됨</span></p>
     <p><b class="q">제작자가 궁금해요</b><span>여러분이 아는 그 사람입니다. '네카리'방 친구들과 집필 동기 부여를 위해 앱을 만들었어요. 여기서만 쓰시고 불편한 건 문의 주세요.</span></p>
   </div>
@@ -956,9 +956,9 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
   requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
 });
 
-/* ---------- 눈 (2027년 1월 31일까지, 이후 버튼까지 저절로 사라짐) ---------- */
+/* ---------- 눈 (매년 12월 20일~31일, 그 밖에는 버튼까지 숨김) ---------- */
 {
-  const SNOW_END = Date.UTC(2027, 0, 31, 15);   // 한국 시간 2월 1일 0시
+  const inSeason = () => { const d = new Date(now() + KST); return d.getUTCMonth() === 11 && d.getUTCDate() >= 20; };   // 한국 날짜 기준
   const cv = $('snow'), g = cv.getContext('2d'), TAU = Math.PI * 2;
   let on = st.get('snow', true), raf = 0, prev = 0, W = 0, H2 = 0, dpr = 1;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1010,7 +1010,7 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
     raf = requestAnimationFrame(frame);
     if (document.hidden || ts - prev < 46) return;   // 초당 20장 정도만
     const dt = Math.min((ts - prev) / 1000, .1); prev = ts;
-    if (now() >= SNOW_END){ apply(); return; }
+    if (!inSeason()){ apply(); return; }
     const rest = document.documentElement.classList.contains('rest');
     const want = Math.round((rest ? 34 : 20) * Math.max(1, Math.min(H2 / 300, 1.8)));
     if (flakes.length < want && Math.random() < dt * 4) flakes.push(born(true));
@@ -1023,7 +1023,7 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
     }
   };
   function apply(){
-    const season = now() < SNOW_END, run = season && on;
+    const season = inSeason(), run = season && on;
     $('bSnow').hidden = !season; $('bSnow').classList.toggle('on', on);
     cancelAnimationFrame(raf); raf = 0; cv.style.display = run ? '' : 'none';
     if (!run){ flakes.length = 0; return; }
@@ -1034,6 +1034,7 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
   $('bSnow').onclick = () => { on = !on; st.set('snow', on); apply(); };
   addEventListener('resize', () => { if (raf) size(); });
   apply();
+  setInterval(() => { if ($('bSnow').hidden === inSeason()) apply(); }, 30000);   // 켜 둔 채 날짜가 바뀌어도 맞춤
 }
 
 /* ---------- 시작 ---------- */
