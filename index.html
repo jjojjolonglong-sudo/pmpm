@@ -17,7 +17,9 @@
   html,body{ background:var(--bg); color:var(--ink); overflow:hidden; overscroll-behavior:none;
     font:13px/1.35 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; user-select:none;
     transition:background-color .6s; }
-  #app{ width:100%; padding-bottom:12px; }
+  #app{ width:100%; padding-bottom:12px; position:relative; z-index:1; }
+  #snow{ position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }   /* 눈: 글자·시계 뒤 배경에만 */
+  #bSnow[hidden]{ display:none; }
 
   /* 상단 */
   .top{ display:flex; align-items:center; height:32px; padding:6px 8px 0 12px; }
@@ -188,12 +190,15 @@
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
   <div class="top">
     <div class="nick" id="nick" title="클릭해서 닉네임을 변경합니다."></div>
     <button class="cyc" id="bExp" title="내 기록 전체를 파일로 받고, 클립보드에도 복사합니다. 엑셀이나 구글 시트에 붙여넣을 수 있습니다.">기록 받기</button>
     <button class="cyc" id="bCyc" title="시작 시간을 변경하고 싶으면 누릅니다. 참가자 중 한 사람만 누릅니다.">지금 시작</button>
     <div class="icons">
+      <button class="ib" id="bSnow" title="눈을 내리거나 그칩니다. 내 화면에만 적용됩니다." hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8v12.4M2.63 4.9l10.74 6.2M13.37 4.9L2.63 11.1M6.4 3.2L8 4.8l1.6-1.6M6.4 12.8L8 11.2l1.6 1.6"/></svg></button>
       <button class="ib" id="bHelp" title="사용법을 봅니다.">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M6.3 6.4a1.8 1.8 0 1 1 2.5 1.6c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.4" r=".35" fill="currentColor"/></svg></button>
       <button class="ib" id="bPin" title="고정 기능을 켜거나 끕니다.">
@@ -258,7 +263,7 @@
     <p><b class="q">다시 정시에 시작할래요</b><span>동일한 방법으로 같은 자리의 <b>[정시 시작]</b> 클릭</span></p>
     <p><b class="q">자정이 되었는데 이어서 작업할래요</b><span>초기화는 5시이므로 계속 진행 가능</span></p>
     <p><b class="q">오전 5시가 됐는데 복잡한 창이 떠요</b><span>초기화 타임으로, 진행 중이던 세션은 끊어지고 정시 집중 세션이 시작됩니다. <b>[현재 글자수 입력하기]</b>는 어제의 끝값이자 오늘의 시작값으로 인식되고, <b>[시작 글자수 입력하기]</b>는 오늘의 시작값으로 인식됩니다.</span></p>
-    <p><b class="q">우측 상단 버튼이 궁금해요</b><span><b>[?]</b> 사용법 / <b>[핀]</b> 항상 위 고정 / <b>[종]</b> 알람음 / <b>[∨]</b> 오늘 기록 펼치기 접기</span></p>
+    <p><b class="q">우측 상단 버튼이 궁금해요</b><span><b>[눈송이]</b> 눈 켜기 끄기(1월 말까지, 내 화면만) / <b>[?]</b> 사용법 / <b>[핀]</b> 항상 위 고정 / <b>[종]</b> 알람음 / <b>[∨]</b> 오늘 기록 펼치기 접기</span></p>
     <p><b class="q">내 기록을 모아서 볼래요</b><span><b>[기록 받기]</b>를 활용, csv파일이 다운로드 되며 클립보드에도 내용이 복사됨</span></p>
     <p><b class="q">제작자가 궁금해요</b><span>여러분이 아는 그 사람입니다. '네카리'방 친구들과 집필 동기 부여를 위해 앱을 만들었어요. 여기서만 쓰시고 불편한 건 문의 주세요.</span></p>
   </div>
@@ -950,6 +955,86 @@ document.addEventListener('visibilitychange', () => {   // 다시 보일 때 바
   ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump')); lastSec = null; tick();
   requestAnimationFrame(() => requestAnimationFrame(() => ['hS','hM','hH'].forEach(id => $(id).classList.remove('nojump'))));
 });
+
+/* ---------- 눈 (2027년 1월 31일까지, 이후 버튼까지 저절로 사라짐) ---------- */
+{
+  const SNOW_END = Date.UTC(2027, 0, 31, 15);   // 한국 시간 2월 1일 0시
+  const cv = $('snow'), g = cv.getContext('2d'), TAU = Math.PI * 2;
+  let on = st.get('snow', true), raf = 0, prev = 0, W = 0, H2 = 0, dpr = 1;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const born = top => ({ x: Math.random(), y: top ? -12 : rnd(0, H2), r: Math.round(rnd(3.6, 7.4) * 2) / 2, v: rnd(9, 17), a: rnd(0, TAU), spin: rnd(-.25, .25),
+    sway: rnd(3, 9), ph: rnd(0, TAU), tw: rnd(1.1, 2.2), tp: rnd(0, TAU) });
+  const flakes = [];
+  const size = () => {
+    dpr = window.devicePixelRatio || 1; W = innerWidth; H2 = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H2 * dpr);
+  };
+  // 그림은 크기·색마다 한 번만 그려 두고 옮겨 찍기만 함(가볍게)
+  const pics = new Map();
+  const pic = (key, R, paint) => {
+    key += '@' + dpr; let c = pics.get(key);
+    if (!c){
+      c = document.createElement('canvas'); c.width = c.height = Math.ceil(R * 2 * dpr); c.R = c.width / dpr / 2;
+      const q = c.getContext('2d'); q.scale(dpr, dpr); q.translate(c.R, c.R); paint(q); pics.set(key, c);
+    }
+    return c;
+  };
+  // 여섯 갈래 결정: 가지마다 곁가지 한 쌍
+  const crystal = (r, rim) => pic(r + rim, r + 2, q => {
+    q.beginPath();
+    for (let i = 0; i < 6; i++){
+      const c = Math.cos(i * TAU / 6), s = Math.sin(i * TAU / 6), P = (x, y) => [x * c - y * s, x * s + y * c];
+      q.moveTo(0, 0); q.lineTo(...P(r, 0));
+      q.moveTo(...P(r * .84, r * .27)); q.lineTo(...P(r * .54, 0)); q.lineTo(...P(r * .84, -r * .27));
+    }
+    q.lineCap = q.lineJoin = 'round';
+    q.globalAlpha = .4; q.strokeStyle = rim; q.lineWidth = 2; q.stroke();
+    q.globalAlpha = 1; q.strokeStyle = '#fff'; q.lineWidth = 1.05; q.stroke();
+  });
+  // 반짝임: 옅은 빛 + 가는 십자 별빛
+  const spark = r => pic('s' + r, r * 1.9, q => {
+    const R = r * 1.5, k = r * 1.8, w = r * .12, h = q.createRadialGradient(0, 0, 0, 0, 0, R);
+    h.addColorStop(0, 'rgba(255,255,255,.5)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+    q.fillStyle = h; q.beginPath(); q.arc(0, 0, R, 0, TAU); q.fill();
+    q.fillStyle = '#fff'; q.beginPath();
+    q.moveTo(0, -k); q.quadraticCurveTo(w, -w, k, 0); q.quadraticCurveTo(w, w, 0, k); q.quadraticCurveTo(-w, w, -k, 0); q.quadraticCurveTo(-w, -w, 0, -k); q.fill();
+  });
+  const draw = (f, t, rim) => {
+    const glint = Math.pow((Math.sin(t * f.tw + f.tp) + 1) / 2, 6);   // 대부분 잔잔하다가 잠깐 반짝
+    const x = (f.x * W + Math.sin(t * .5 + f.ph) * f.sway) * dpr, y = f.y * dpr, c = Math.cos(f.a), s = Math.sin(f.a);
+    const put = (im, al) => { g.globalAlpha = al; g.drawImage(im, -im.width / 2, -im.height / 2); };
+    g.setTransform(c, s, -s, c, x, y); put(crystal(f.r, rim), .74 + .26 * glint);
+    if (glint > .05){ g.setTransform(1, 0, 0, 1, x, y); put(spark(f.r), glint * .85); }
+  };
+  const frame = ts => {
+    raf = requestAnimationFrame(frame);
+    if (document.hidden || ts - prev < 46) return;   // 초당 20장 정도만
+    const dt = Math.min((ts - prev) / 1000, .1); prev = ts;
+    if (now() >= SNOW_END){ apply(); return; }
+    const rest = document.documentElement.classList.contains('rest');
+    const want = Math.round((rest ? 34 : 20) * Math.max(1, Math.min(H2 / 300, 1.8)));
+    if (flakes.length < want && Math.random() < dt * 4) flakes.push(born(true));
+    const rim = rest ? '#86bf9e' : '#d6948b';   // --rim과 같은 색
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    for (let i = flakes.length - 1; i >= 0; i--){
+      const f = flakes[i]; f.y += f.v * (rest ? 1.35 : 1) * dt; f.a += f.spin * dt;
+      if (f.y > H2 + 12){ if (flakes.length > want){ flakes.splice(i, 1); continue; } Object.assign(f, born(true)); }
+      draw(f, ts / 1000, rim);
+    }
+  };
+  function apply(){
+    const season = now() < SNOW_END, run = season && on;
+    $('bSnow').hidden = !season; $('bSnow').classList.toggle('on', on);
+    cancelAnimationFrame(raf); raf = 0; cv.style.display = run ? '' : 'none';
+    if (!run){ flakes.length = 0; return; }
+    size();
+    if (!flakes.length) for (let i = 0; i < 20; i++) flakes.push(born(false));
+    prev = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  $('bSnow').onclick = () => { on = !on; st.set('snow', on); apply(); };
+  addEventListener('resize', () => { if (raf) size(); });
+  apply();
+}
 
 /* ---------- 시작 ---------- */
 ['hS','hM','hH'].forEach(id => $(id).classList.add('nojump'));
